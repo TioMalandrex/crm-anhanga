@@ -4,12 +4,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { CARGOS, PARTIDOS, ESTADOS, NIVEIS_INTERESSE, STATUS_POLITICO, getCamaraByCargo } from "@/lib/constants";
+import { calcularStatusPolitico } from "@/lib/politicoUtils";
 
 const emptyForm = {
   nome: "", cargo: "vereador", partido: "", camara: "", cidade: "", estado: "",
   regiao: "", telefone: "", email: "", nivel_interesse: "nao_respondeu",
-  status: "ativo", foto_url: "", chefe_gabinete: "", assessor_contato: "",
+  status: "ativo", modo_status: "automatico", foto_url: "", chefe_gabinete: "", assessor_contato: "",
   telefone_assessor: "", endereco: "", mandato_inicio: "", mandato_fim: "", observacoes: "",
 };
 
@@ -144,14 +146,30 @@ export default function PoliticoForm({ initialData, onSubmit, isSubmitting = fal
               </SelectContent>
             </Select>
           </div>
-          <div className="space-y-1.5">
-            <Label>Status</Label>
-            <Select value={form.status} onValueChange={(v) => setField("status", v)}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {STATUS_POLITICO.map((s) => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
-              </SelectContent>
-            </Select>
+          <div className="space-y-1.5 sm:col-span-2">
+            <div className="flex items-center justify-between">
+              <Label>Status</Label>
+              <label className="flex items-center gap-2 cursor-pointer select-none">
+                <span className={`text-xs ${form.modo_status === "automatico" ? "font-semibold text-foreground" : "text-muted-foreground"}`}>Automático</span>
+                <Switch
+                  checked={form.modo_status === "manual"}
+                  onCheckedChange={(checked) => setField("modo_status", checked ? "manual" : "automatico")}
+                />
+                <span className={`text-xs ${form.modo_status === "manual" ? "font-semibold text-foreground" : "text-muted-foreground"}`}>Manual</span>
+              </label>
+            </div>
+            {form.modo_status === "manual" ? (
+              <Select value={form.status} onValueChange={(v) => setField("status", v)}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {STATUS_POLITICO.map((s) => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            ) : (
+              <div className="flex h-9 items-center rounded-md border border-input bg-muted/50 px-3 text-sm text-muted-foreground">
+                {calcularStatusPolitico(form) === "ativo" ? "Ativo" : "Inativo"} — calculado pelas datas do mandato
+              </div>
+            )}
           </div>
         </div>
       </div>

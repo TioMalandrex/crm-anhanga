@@ -6,6 +6,7 @@ import { Users, UserCheck, TrendingUp, CalendarCheck, ArrowRight, MapPin } from 
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, CartesianGrid } from "recharts";
 import { base44 } from "@/api/base44Client";
 import { REGIOES, NIVEIS_INTERESSE } from "@/lib/constants";
+import { calcularStatusPolitico } from "@/lib/politicoUtils";
 import AtendimentoList from "@/components/atendimentos/AtendimentoList";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import ComercialTab from "@/components/dashboard/ComercialTab";
@@ -40,7 +41,7 @@ export default function Dashboard() {
   }
 
   const totalPoliticos = politicos.length;
-  const ativos = politicos.filter((p) => p.status === "ativo").length;
+  const ativos = politicos.filter((p) => calcularStatusPolitico(p) === "ativo").length;
   const altoInteresse = politicos.filter((p) => p.nivel_interesse === "alto").length;
   const now = new Date();
   const atendMes = atendimentos.filter((a) => {

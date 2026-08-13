@@ -73,6 +73,15 @@
       "title": "Status",
       "default": "ativo"
     },
+    "modo_status": {
+      "type": "string",
+      "enum": [
+        "automatico",
+        "manual"
+      ],
+      "title": "Modo do Status",
+      "default": "automatico"
+    },
     "foto_url": {
       "type": "string",
       "title": "Foto (URL)"

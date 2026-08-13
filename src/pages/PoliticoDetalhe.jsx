@@ -9,6 +9,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { ArrowLeft, Pencil, Plus, MapPin, Phone, Mail, Building, Calendar, User, MessageSquare } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { CARGOS, NIVEIS_INTERESSE, STATUS_POLITICO, getLabel } from "@/lib/constants";
+import { calcularStatusPolitico } from "@/lib/politicoUtils";
 import AtendimentoList from "@/components/atendimentos/AtendimentoList";
 import AtendimentoForm from "@/components/atendimentos/AtendimentoForm";
 
@@ -91,7 +92,7 @@ export default function PoliticoDetalhe() {
 
   const cargo = getLabel(CARGOS, politico.cargo);
   const interesse = NIVEIS_INTERESSE.find((n) => n.value === politico.nivel_interesse);
-  const status = STATUS_POLITICO.find((s) => s.value === politico.status);
+  const status = STATUS_POLITICO.find((s) => s.value === calcularStatusPolitico(politico));
   const iniciais = (politico.nome || "?").split(" ").slice(0, 2).map((p) => p[0]).join("").toUpperCase();
 
   return (
