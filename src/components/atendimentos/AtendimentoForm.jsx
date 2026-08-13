@@ -20,16 +20,11 @@ const toISO = (localStr) => {
 
 export default function AtendimentoForm({ politicoId, initialData, onSubmit, isSubmitting = false, onCancel }) {
   const [form, setForm] = useState({
-    politico_id: politicoId || "",
     tipo: "reuniao",
-    data: toDatetimeLocal(initialData?.data),
-    assunto: initialData?.assunto || "",
-    descricao: initialData?.descricao || "",
-    resultado: initialData?.resultado || "",
-    proximos_passos: initialData?.proximos_passos || "",
-    responsavel: initialData?.responsavel || "",
-    status: initialData?.status || "realizado",
+    status: "realizado",
     ...initialData,
+    politico_id: initialData?.politico_id || politicoId || "",
+    data: toDatetimeLocal(initialData?.data),
   });
   const [politicos, setPoliticos] = useState([]);
   const [loadingPoliticos, setLoadingPoliticos] = useState(!politicoId);

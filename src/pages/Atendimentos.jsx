@@ -23,7 +23,7 @@ export default function Atendimentos() {
   const [filters, setFilters] = useState({ busca: "", tipo: "", status: "" });
   const { toast } = useToast();
 
-  useEffect(() => {
+  const loadData = () => {
     Promise.all([
       base44.entities.Atendimento.list("-data", 500),
       base44.entities.Politico.list("nome", 500),
@@ -34,6 +34,10 @@ export default function Atendimentos() {
         setPoliticoMap(Object.fromEntries(p.map((x) => [x.id, x.nome])));
       })
       .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    loadData();
   }, []);
 
   const handleCreate = async (data) => {
@@ -42,8 +46,7 @@ export default function Atendimentos() {
       await base44.entities.Atendimento.create(data);
       toast({ title: "Atendimento registrado com sucesso!" });
       setDialogOpen(false);
-      const updated = await base44.entities.Atendimento.list("-data", 500);
-      setAtendimentos(updated);
+      loadData();
     } catch (err) {
       toast({ title: "Erro ao registrar atendimento", variant: "destructive" });
     } finally {
@@ -115,7 +118,7 @@ export default function Atendimentos() {
           <div className="h-8 w-8 border-4 border-muted border-t-primary rounded-full animate-spin" />
         </div>
       ) : (
-        <AtendimentoList atendimentos={filtered} politicoMap={politicoMap} showPoliticoName />
+        <AtendimentoList atendimentos={filtered} politicoMap={politicoMap} showPoliticoName onChanged={loadData} />
       )}
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>

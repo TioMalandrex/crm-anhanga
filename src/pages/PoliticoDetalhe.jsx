@@ -196,7 +196,7 @@ export default function PoliticoDetalhe() {
             </Button>
           </CardHeader>
           <CardContent>
-            <AtendimentoList atendimentos={atendimentos} politicoMap={{ [politico.id]: politico.nome }} />
+            <AtendimentoList atendimentos={atendimentos} politicoMap={{ [politico.id]: politico.nome }} onChanged={loadData} />
           </CardContent>
         </Card>
       </div>
