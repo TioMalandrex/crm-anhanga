@@ -4,11 +4,18 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Search, X } from "lucide-react";
-import { CARGOS, REGIOES, NIVEIS_INTERESSE, PARTIDOS } from "@/lib/constants";
+import { CARGOS, REGIOES, NIVEIS_INTERESSE, PARTIDOS, ESTADOS, getEstadoByUf } from "@/lib/constants";
 
 export default function PoliticoFilters({ filters, onChange, onClear }) {
-  const set = (key, value) => onChange({ ...filters, [key]: value });
-  const hasActiveFilters = filters.busca || filters.cargo || filters.regiao || filters.nivel_interesse || filters.partido || filters.status;
+  const set = (key, value) => {
+    const next = { ...filters, [key]: value };
+    if (key === "estado" && value) {
+      const est = getEstadoByUf(value);
+      if (est) next.regiao = est.regiao;
+    }
+    onChange(next);
+  };
+  const hasActiveFilters = filters.busca || filters.cargo || filters.regiao || filters.estado || filters.nivel_interesse || filters.partido || filters.status;
 
   return (
     <div className="space-y-4 rounded-xl border border-border bg-card p-4">
@@ -44,6 +51,17 @@ export default function PoliticoFilters({ filters, onChange, onClear }) {
             <SelectContent>
               <SelectItem value="all">Todas</SelectItem>
               {REGIOES.map((r) => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="space-y-1.5">
+          <Label>Estado (UF)</Label>
+          <Select value={filters.estado || "all"} onValueChange={(v) => set("estado", v === "all" ? "" : v)}>
+            <SelectTrigger><SelectValue placeholder="Todos" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todos</SelectItem>
+              {ESTADOS.map((e) => <SelectItem key={e.uf} value={e.uf}>{e.uf} — {e.nome}</SelectItem>)}
             </SelectContent>
           </Select>
         </div>

@@ -6,7 +6,7 @@ import { base44 } from "@/api/base44Client";
 import PoliticoCard from "@/components/politicos/PoliticoCard";
 import PoliticoFilters from "@/components/politicos/PoliticoFilters";
 
-const emptyFilters = { busca: "", cargo: "", regiao: "", nivel_interesse: "", partido: "", status: "" };
+const emptyFilters = { busca: "", cargo: "", regiao: "", estado: "", nivel_interesse: "", partido: "", status: "" };
 
 export default function Politicos() {
   const [politicos, setPoliticos] = useState([]);
@@ -27,6 +27,7 @@ export default function Politicos() {
     }
     if (filters.cargo && p.cargo !== filters.cargo) return false;
     if (filters.regiao && p.regiao !== filters.regiao) return false;
+    if (filters.estado && p.estado !== filters.estado) return false;
     if (filters.nivel_interesse && p.nivel_interesse !== filters.nivel_interesse) return false;
     if (filters.partido && p.partido !== filters.partido) return false;
     if (filters.status && p.status !== filters.status) return false;
