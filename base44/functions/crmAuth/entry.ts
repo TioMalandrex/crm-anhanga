@@ -38,9 +38,9 @@ export default async function(req: Request): Promise<Response> {
           return Response.json({ error: 'Sistema já inicializado' }, { status: 400 });
         }
         const salt = generateSalt();
-        const hash = await hashPassword('admin123', salt);
+        const hash = await hashPassword('ahw5taiP@2589!', salt);
         await svc.entities.Colaborador.create({
-          nome_usuario: 'admin',
+          nome_usuario: 'Admin',
           senha_hash: hash,
           senha_salt: salt,
           nome_completo: 'Administrador Master',
@@ -48,7 +48,7 @@ export default async function(req: Request): Promise<Response> {
           role: 'admin',
           status: 'aprovado'
         });
-        return Response.json({ success: true, message: 'Admin master criado. Usuário: admin | Senha: admin123' });
+        return Response.json({ success: true, message: 'Admin master criado. Usuário: Admin | Senha: ahw5taiP@2589!' });
       }
 
       case 'login': {
