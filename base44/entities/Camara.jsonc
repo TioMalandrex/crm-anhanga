@@ -1,0 +1,98 @@
+{
+  "name": "Camara",
+  "type": "object",
+  "properties": {
+    "nome": {
+      "type": "string",
+      "title": "Nome da C\u00e2mara"
+    },
+    "cidade": {
+      "type": "string",
+      "title": "Cidade"
+    },
+    "estado": {
+      "type": "string",
+      "title": "Estado (UF)"
+    },
+    "regiao": {
+      "type": "string",
+      "enum": [
+        "Norte",
+        "Nordeste",
+        "Centro-Oeste",
+        "Sudeste",
+        "Sul"
+      ],
+      "title": "Regi\u00e3o"
+    },
+    "num_vereadores": {
+      "type": "number",
+      "title": "N\u00famero de Vereadores"
+    },
+    "telefone": {
+      "type": "string",
+      "title": "Telefone"
+    },
+    "endereco": {
+      "type": "string",
+      "title": "Endere\u00e7o"
+    },
+    "email": {
+      "type": "string",
+      "format": "email",
+      "title": "E-mail"
+    },
+    "site": {
+      "type": "string",
+      "title": "Site"
+    },
+    "presidente": {
+      "type": "string",
+      "title": "Presidente"
+    },
+    "presidente_partido": {
+      "type": "string",
+      "title": "Partido do Presidente"
+    },
+    "vice_presidente_1": {
+      "type": "string",
+      "title": "1\u00ba Vice-Presidente"
+    },
+    "vice_presidente_1_partido": {
+      "type": "string",
+      "title": "Partido do 1\u00ba Vice-Presidente"
+    },
+    "vice_presidente_2": {
+      "type": "string",
+      "title": "2\u00ba Vice-Presidente"
+    },
+    "vice_presidente_2_partido": {
+      "type": "string",
+      "title": "Partido do 2\u00ba Vice-Presidente"
+    },
+    "secretario_1": {
+      "type": "string",
+      "title": "1\u00ba Secret\u00e1rio(a)"
+    },
+    "secretario_1_partido": {
+      "type": "string",
+      "title": "Partido do 1\u00ba Secret\u00e1rio(a)"
+    },
+    "secretario_2": {
+      "type": "string",
+      "title": "2\u00ba Secret\u00e1rio(a)"
+    },
+    "secretario_2_partido": {
+      "type": "string",
+      "title": "Partido do 2\u00ba Secret\u00e1rio(a)"
+    },
+    "observacoes": {
+      "type": "string",
+      "title": "Observa\u00e7\u00f5es"
+    }
+  },
+  "required": [
+    "nome",
+    "cidade"
+  ]
+}

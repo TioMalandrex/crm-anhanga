@@ -1,11 +1,12 @@
 import React, { useState } from "react";
 import { Outlet, NavLink, Link } from "react-router-dom";
-import { Landmark, LayoutDashboard, Users, CalendarCheck, Menu, X } from "lucide-react";
+import { Landmark, LayoutDashboard, Users, CalendarCheck, Building2, Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const navItems = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
   { to: "/politicos", label: "Políticos", icon: Users },
+  { to: "/camaras", label: "Câmaras", icon: Building2 },
   { to: "/atendimentos", label: "Atendimentos", icon: CalendarCheck },
 ];
 
