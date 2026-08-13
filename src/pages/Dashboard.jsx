@@ -7,6 +7,8 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pi
 import { base44 } from "@/api/base44Client";
 import { REGIOES, NIVEIS_INTERESSE } from "@/lib/constants";
 import AtendimentoList from "@/components/atendimentos/AtendimentoList";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import ComercialTab from "@/components/dashboard/ComercialTab";
 
 const COLORS = ["hsl(221 60% 26%)", "hsl(160 60% 40%)", "hsl(35 80% 55%)", "hsl(280 55% 60%)", "hsl(340 65% 55%)"];
 
@@ -19,7 +21,7 @@ export default function Dashboard() {
   useEffect(() => {
     Promise.all([
       base44.entities.Politico.list("-created_date", 500),
-      base44.entities.Atendimento.list("-data", 10),
+      base44.entities.Atendimento.list("-data", 500),
     ])
       .then(([p, a]) => {
         setPoliticos(p);
@@ -77,8 +79,14 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* Stat cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <Tabs defaultValue="visao-geral" className="mt-2">
+        <TabsList>
+          <TabsTrigger value="visao-geral">Visão Geral</TabsTrigger>
+          <TabsTrigger value="comercial">Comercial</TabsTrigger>
+        </TabsList>
+        <TabsContent value="visao-geral" className="mt-6 space-y-6">
+        {/* Stat cards */}
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {stats.map((s) => (
           <Card key={s.label}>
             <CardContent className="flex items-center gap-4 p-5">
@@ -168,10 +176,15 @@ export default function Dashboard() {
             </Button>
           </CardHeader>
           <CardContent>
-            <AtendimentoList atendimentos={atendimentos} politicoMap={politicoMap} showPoliticoName />
+            <AtendimentoList atendimentos={atendimentos.slice(0, 10)} politicoMap={politicoMap} showPoliticoName />
           </CardContent>
         </Card>
       </div>
+        </TabsContent>
+        <TabsContent value="comercial" className="mt-6">
+          <ComercialTab politicos={politicos} atendimentos={atendimentos} />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
