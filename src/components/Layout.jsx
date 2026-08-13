@@ -1,7 +1,8 @@
 import React, { useState } from "react";
 import { Outlet, NavLink, Link } from "react-router-dom";
-import { Landmark, LayoutDashboard, Users, CalendarCheck, Building2, Menu, X } from "lucide-react";
+import { Landmark, LayoutDashboard, Users, CalendarCheck, Building2, Shield, LogOut, Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useCrmAuth } from "@/lib/CrmAuthContext";
 
 const navItems = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
@@ -12,6 +13,7 @@ const navItems = [
 
 export default function Layout() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const { crmUser, crmLogout } = useCrmAuth();
 
   const closeMenu = () => setMenuOpen(false);
 
@@ -47,10 +49,42 @@ export default function Layout() {
             {item.label}
           </NavLink>
         ))}
+        {crmUser?.role === 'admin' && (
+          <NavLink
+            to="/usuarios"
+            onClick={closeMenu}
+            className={({ isActive }) =>
+              cn(
+                "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
+                isActive
+                  ? "bg-primary text-primary-foreground"
+                  : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+              )
+            }
+          >
+            <Shield className="h-4.5 w-4.5" style={{ width: 18, height: 18 }} />
+            Usuários
+          </NavLink>
+        )}
       </nav>
 
-      <div className="px-6 py-4 border-t border-border">
-        <p className="text-xs text-muted-foreground">© 2026 PoliticCRM</p>
+      <div className="px-3 py-4 border-t border-border">
+        <div className="flex items-center gap-2 px-3 py-2 mb-1">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary font-semibold text-sm">
+            {(crmUser?.nome_completo || '?').charAt(0).toUpperCase()}
+          </div>
+          <div className="min-w-0">
+            <p className="text-sm font-medium truncate">{crmUser?.nome_completo}</p>
+            <p className="text-xs text-muted-foreground truncate">@{crmUser?.nome_usuario}</p>
+          </div>
+        </div>
+        <button
+          onClick={crmLogout}
+          className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+        >
+          <LogOut className="h-4 w-4" />
+          Sair
+        </button>
       </div>
     </div>
   );

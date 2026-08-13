@@ -1,0 +1,52 @@
+{
+  "name": "Colaborador",
+  "type": "object",
+  "properties": {
+    "nome_usuario": {
+      "type": "string",
+      "title": "Nome de Usu\u00e1rio"
+    },
+    "senha_hash": {
+      "type": "string",
+      "title": "Hash da Senha"
+    },
+    "senha_salt": {
+      "type": "string",
+      "title": "Salt da Senha"
+    },
+    "nome_completo": {
+      "type": "string",
+      "title": "Nome Completo"
+    },
+    "email": {
+      "type": "string",
+      "format": "email",
+      "title": "E-mail"
+    },
+    "role": {
+      "type": "string",
+      "enum": [
+        "admin",
+        "user"
+      ],
+      "title": "Papel",
+      "default": "user"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pendente",
+        "aprovado",
+        "rejeitado"
+      ],
+      "title": "Status",
+      "default": "pendente"
+    }
+  },
+  "required": [
+    "nome_usuario",
+    "senha_hash",
+    "senha_salt",
+    "nome_completo"
+  ]
+}
