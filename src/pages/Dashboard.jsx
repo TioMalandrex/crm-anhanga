@@ -11,7 +11,7 @@ import AtendimentoList from "@/components/atendimentos/AtendimentoList";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import ComercialTab from "@/components/dashboard/ComercialTab";
 
-const COLORS = ["hsl(221 60% 26%)", "hsl(160 60% 40%)", "hsl(35 80% 55%)", "hsl(280 55% 60%)", "hsl(340 65% 55%)"];
+const COLORS = ["hsl(var(--chart-1))", "hsl(var(--chart-2))", "hsl(var(--chart-3))", "hsl(var(--chart-4))", "hsl(var(--chart-5))"];
 
 export default function Dashboard() {
   const [politicos, setPoliticos] = useState([]);
@@ -60,10 +60,10 @@ export default function Dashboard() {
   })).filter((d) => d.total > 0);
 
   const stats = [
-    { label: "Total de Políticos", value: totalPoliticos, icon: Users, color: "text-blue-600 bg-blue-50" },
-    { label: "Ativos", value: ativos, icon: UserCheck, color: "text-emerald-600 bg-emerald-50" },
-    { label: "Alto Interesse", value: altoInteresse, icon: TrendingUp, color: "text-amber-600 bg-amber-50" },
-    { label: "Atendimentos (mês)", value: atendMes, icon: CalendarCheck, color: "text-violet-600 bg-violet-50" },
+    { label: "Total de Políticos", value: totalPoliticos, icon: Users, color: "text-primary bg-primary/10" },
+    { label: "Ativos", value: ativos, icon: UserCheck, color: "text-foreground bg-foreground/10" },
+    { label: "Alto Interesse", value: altoInteresse, icon: TrendingUp, color: "text-muted-foreground bg-muted-foreground/15" },
+    { label: "Atendimentos (mês)", value: atendMes, icon: CalendarCheck, color: "text-primary bg-primary/5" },
   ];
 
   return (

@@ -45,29 +45,29 @@ export const ESTADOS = [
 ];
 
 export const NIVEIS_INTERESSE = [
-  { value: "alto", label: "Alto", color: "emerald", badgeClass: "bg-emerald-50 text-emerald-700 border-emerald-200" },
-  { value: "medio", label: "Médio", color: "amber", badgeClass: "bg-amber-50 text-amber-700 border-amber-200" },
-  { value: "baixo", label: "Baixo", color: "rose", badgeClass: "bg-rose-50 text-rose-700 border-rose-200" },
-  { value: "nao_respondeu", label: "Não respondeu", color: "slate", badgeClass: "bg-slate-100 text-slate-600 border-slate-200" },
+  { value: "alto", label: "Alto", color: "primary", badgeClass: "bg-primary/10 text-primary border-primary/20" },
+  { value: "medio", label: "Médio", color: "muted", badgeClass: "bg-muted-foreground/15 text-muted-foreground border-muted-foreground/20" },
+  { value: "baixo", label: "Baixo", color: "dark", badgeClass: "bg-foreground/10 text-foreground/60 border-foreground/20" },
+  { value: "nao_respondeu", label: "Não respondeu", color: "neutral", badgeClass: "bg-muted text-muted-foreground border-border" },
 ];
 
 export const STATUS_POLITICO = [
-  { value: "ativo", label: "Ativo", badgeClass: "bg-blue-50 text-blue-700 border-blue-200" },
-  { value: "inativo", label: "Inativo", badgeClass: "bg-slate-100 text-slate-500 border-slate-200" },
+  { value: "ativo", label: "Ativo", badgeClass: "bg-primary/10 text-primary border-primary/20" },
+  { value: "inativo", label: "Inativo", badgeClass: "bg-muted-foreground/15 text-muted-foreground border-muted-foreground/20" },
 ];
 
 export const ETAPAS_FUNIL = [
-  { value: "prospeccao", label: "Prospecção", color: "#94a3b8" },
-  { value: "contato_feito", label: "Contato Feito", color: "#3b82f6" },
-  { value: "demonstracao", label: "Demonstração", color: "#8b5cf6" },
-  { value: "proposta_enviada", label: "Proposta Enviada", color: "#f59e0b" },
-  { value: "cliente", label: "Cliente", color: "#10b981" },
+  { value: "prospeccao", label: "Prospecção", color: "#83817E" },
+  { value: "contato_feito", label: "Contato Feito", color: "#D92323" },
+  { value: "demonstracao", label: "Demonstração", color: "#1C1F24" },
+  { value: "proposta_enviada", label: "Proposta Enviada", color: "rgba(217, 35, 35, 0.5)" },
+  { value: "cliente", label: "Cliente", color: "#D92323" },
 ];
 
 export const DEAL_STATUS = [
-  { value: "nova", label: "Nova", badgeClass: "bg-slate-100 text-slate-600 border-slate-200" },
-  { value: "em_andamento", label: "Em andamento", badgeClass: "bg-blue-50 text-blue-700 border-blue-200" },
-  { value: "perdida", label: "Perdida", badgeClass: "bg-rose-50 text-rose-700 border-rose-200" },
+  { value: "nova", label: "Nova", badgeClass: "bg-muted text-muted-foreground border-border" },
+  { value: "em_andamento", label: "Em andamento", badgeClass: "bg-primary/10 text-primary border-primary/20" },
+  { value: "perdida", label: "Perdida", badgeClass: "bg-foreground/10 text-foreground/60 border-foreground/20" },
 ];
 
 export const TIPOS_ATENDIMENTO = [
@@ -81,9 +81,9 @@ export const TIPOS_ATENDIMENTO = [
 ];
 
 export const STATUS_ATENDIMENTO = [
-  { value: "agendado", label: "Agendado", badgeClass: "bg-blue-50 text-blue-700 border-blue-200" },
-  { value: "realizado", label: "Realizado", badgeClass: "bg-emerald-50 text-emerald-700 border-emerald-200" },
-  { value: "cancelado", label: "Cancelado", badgeClass: "bg-rose-50 text-rose-700 border-rose-200" },
+  { value: "agendado", label: "Agendado", badgeClass: "bg-primary/10 text-primary border-primary/20" },
+  { value: "realizado", label: "Realizado", badgeClass: "bg-foreground/10 text-foreground/60 border-foreground/20" },
+  { value: "cancelado", label: "Cancelado", badgeClass: "bg-muted-foreground/15 text-muted-foreground border-muted-foreground/20" },
 ];
 
 export const getLabel = (options, value) => options.find((o) => o.value === value)?.label || value || "—";

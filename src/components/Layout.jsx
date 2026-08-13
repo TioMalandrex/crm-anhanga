@@ -25,7 +25,7 @@ export default function Layout() {
           <Zap className="h-5 w-5" />
         </div>
         <div>
-          <h1 className="text-lg font-bold tracking-tight text-foreground">CRM Anhangá</h1>
+          <h1 className="text-lg font-semibold tracking-tight text-foreground">CRM Anhangá</h1>
           <p className="text-xs text-muted-foreground">Gestão Inteligente</p>
         </div>
       </div>

@@ -95,14 +95,14 @@ export default function ComercialTab({ politicos, atendimentos }) {
   const maxCount = Math.max(...funnelData.map((d) => d.count), 1);
 
   const kpiCards = [
-    { label: "Novos Leads", value: kpis.novosLeads, icon: UserPlus, color: "text-blue-600 bg-blue-50", sub: "este mês" },
-    { label: "Leads Qualificados", value: kpis.leadsQualificados, icon: Target, color: "text-emerald-600 bg-emerald-50", sub: "interesse alto/médio" },
-    { label: "Reuniões Agendadas", value: kpis.reunioesAgendadas, icon: CalendarClock, color: "text-violet-600 bg-violet-50", sub: "este mês" },
-    { label: "Reuniões Realizadas", value: kpis.reunioesRealizadas, icon: CheckCircle2, color: "text-teal-600 bg-teal-50", sub: "este mês" },
-    { label: "Propostas Enviadas", value: kpis.propostasEnviadas, icon: FileText, color: "text-amber-600 bg-amber-50", sub: "no pipeline" },
-    { label: "Novos Clientes", value: kpis.novosClientes, icon: Award, color: "text-rose-600 bg-rose-50", sub: "fechados" },
-    { label: "Taxa de Conversão", value: `${kpis.taxaConversao}%`, icon: Percent, color: "text-indigo-600 bg-indigo-50", sub: "leads → clientes" },
-    { label: "Ciclo Médio de Venda", value: kpis.cicloMedio !== null ? `${kpis.cicloMedio} dias` : "—", icon: Clock, color: "text-slate-600 bg-slate-100", sub: "média de dias" },
+    { label: "Novos Leads", value: kpis.novosLeads, icon: UserPlus, color: "text-primary bg-primary/10", sub: "este mês" },
+    { label: "Leads Qualificados", value: kpis.leadsQualificados, icon: Target, color: "text-foreground bg-foreground/10", sub: "interesse alto/médio" },
+    { label: "Reuniões Agendadas", value: kpis.reunioesAgendadas, icon: CalendarClock, color: "text-muted-foreground bg-muted-foreground/15", sub: "este mês" },
+    { label: "Reuniões Realizadas", value: kpis.reunioesRealizadas, icon: CheckCircle2, color: "text-primary bg-primary/10", sub: "este mês" },
+    { label: "Propostas Enviadas", value: kpis.propostasEnviadas, icon: FileText, color: "text-foreground bg-foreground/10", sub: "no pipeline" },
+    { label: "Novos Clientes", value: kpis.novosClientes, icon: Award, color: "text-primary bg-primary/10", sub: "fechados" },
+    { label: "Taxa de Conversão", value: `${kpis.taxaConversao}%`, icon: Percent, color: "text-muted-foreground bg-muted-foreground/15", sub: "leads → clientes" },
+    { label: "Ciclo Médio de Venda", value: kpis.cicloMedio !== null ? `${kpis.cicloMedio} dias` : "—", icon: Clock, color: "text-foreground bg-foreground/10", sub: "média de dias" },
   ];
 
   return (
@@ -141,7 +141,7 @@ export default function ComercialTab({ politicos, atendimentos }) {
                 <span className="text-muted-foreground">
                   {etapa.count} {etapa.count === 1 ? "político" : "políticos"}
                   {etapa.total > 0 && (
-                    <span className="ml-2 font-semibold text-emerald-600">
+                    <span className="ml-2 font-semibold text-primary">
                       {formatCurrency(etapa.total)}
                     </span>
                   )}
