@@ -7,9 +7,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/use-toast";
-import { Plus, Search, CalendarCheck } from "lucide-react";
+import { Plus, Search, CalendarCheck, FileDown } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { TIPOS_ATENDIMENTO, STATUS_ATENDIMENTO } from "@/lib/constants";
+import { gerarRelatorioAtendimentosPDF } from "@/lib/relatorioAtendimentos";
 import AtendimentoList from "@/components/atendimentos/AtendimentoList";
 import AtendimentoForm from "@/components/atendimentos/AtendimentoForm";
 
@@ -22,6 +23,19 @@ export default function Atendimentos() {
   const [submitting, setSubmitting] = useState(false);
   const [filters, setFilters] = useState({ busca: "", tipo: "", status: "" });
   const { toast } = useToast();
+
+  const handleGerarPDF = () => {
+    if (!filtered.length) {
+      toast({ title: "Nenhum atendimento para gerar relatório.", variant: "destructive" });
+      return;
+    }
+    try {
+      gerarRelatorioAtendimentosPDF(filtered, politicoMap, filters);
+      toast({ title: "Relatório PDF gerado com sucesso!" });
+    } catch (err) {
+      toast({ title: "Erro ao gerar relatório", variant: "destructive" });
+    }
+  };
 
   const loadData = () => {
     Promise.all([
@@ -74,10 +88,16 @@ export default function Atendimentos() {
             {loading ? "Carregando..." : `${filtered.length} de ${atendimentos.length} atendimento(s)`}
           </p>
         </div>
-        <Button onClick={() => setDialogOpen(true)}>
-          <Plus className="h-4 w-4 mr-1" />
-          Novo Atendimento
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={handleGerarPDF} disabled={loading}>
+            <FileDown className="h-4 w-4 mr-1" />
+            Relatório PDF
+          </Button>
+          <Button onClick={() => setDialogOpen(true)}>
+            <Plus className="h-4 w-4 mr-1" />
+            Novo Atendimento
+          </Button>
+        </div>
       </div>
 
       {/* Filters */}
