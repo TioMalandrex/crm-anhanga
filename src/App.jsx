@@ -9,6 +9,7 @@ import ScrollToTop from './components/ScrollToTop';
 import Layout from './components/Layout';
 import Dashboard from './pages/Dashboard';
 import Politicos from './pages/Politicos';
+import Kanban from './pages/Kanban';
 import PoliticoDetalhe from './pages/PoliticoDetalhe';
 import PoliticoEditar from './pages/PoliticoEditar';
 import Atendimentos from './pages/Atendimentos';
@@ -75,6 +76,7 @@ const AuthenticatedApp = () => {
         <Route path="/politicos/novo" element={<PoliticoEditar />} />
         <Route path="/politicos/:id" element={<PoliticoDetalhe />} />
         <Route path="/politicos/:id/editar" element={<PoliticoEditar />} />
+        <Route path="/kanban" element={<Kanban />} />
         <Route path="/atendimentos" element={<Atendimentos />} />
         <Route path="/camaras" element={<Camaras />} />
         <Route path="/camaras/novo" element={<CamaraEditar />} />

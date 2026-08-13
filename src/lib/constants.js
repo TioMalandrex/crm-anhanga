@@ -56,6 +56,20 @@ export const STATUS_POLITICO = [
   { value: "inativo", label: "Inativo", badgeClass: "bg-slate-100 text-slate-500 border-slate-200" },
 ];
 
+export const ETAPAS_FUNIL = [
+  { value: "prospeccao", label: "Prospecção", color: "#94a3b8" },
+  { value: "contato_feito", label: "Contato Feito", color: "#3b82f6" },
+  { value: "demonstracao", label: "Demonstração", color: "#8b5cf6" },
+  { value: "proposta_enviada", label: "Proposta Enviada", color: "#f59e0b" },
+  { value: "cliente", label: "Cliente", color: "#10b981" },
+];
+
+export const DEAL_STATUS = [
+  { value: "nova", label: "Nova", badgeClass: "bg-slate-100 text-slate-600 border-slate-200" },
+  { value: "em_andamento", label: "Em andamento", badgeClass: "bg-blue-50 text-blue-700 border-blue-200" },
+  { value: "perdida", label: "Perdida", badgeClass: "bg-rose-50 text-rose-700 border-rose-200" },
+];
+
 export const TIPOS_ATENDIMENTO = [
   { value: "reuniao", label: "Reunião", icon: "Users" },
   { value: "ligacao", label: "Ligação", icon: "Phone" },
