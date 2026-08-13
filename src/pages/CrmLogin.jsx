@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useCrmAuth } from '@/lib/CrmAuthContext';
-import { Landmark, Loader2 } from 'lucide-react';
+import { Zap, Loader2 } from 'lucide-react';
 
 export default function CrmLogin() {
   const navigate = useNavigate();
@@ -34,9 +34,9 @@ export default function CrmLogin() {
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
           <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-            <Landmark className="h-6 w-6" />
+            <Zap className="h-6 w-6" />
           </div>
-          <CardTitle className="text-xl">LegisCRM</CardTitle>
+          <CardTitle className="text-xl">CRM Anhangá</CardTitle>
           <p className="text-sm text-muted-foreground">Acesse sua conta</p>
         </CardHeader>
         <CardContent>

@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Outlet, NavLink, Link } from "react-router-dom";
-import { Landmark, LayoutDashboard, Users, CalendarCheck, Building2, Shield, LogOut, Menu, X, KanbanSquare } from "lucide-react";
+import { Zap, LayoutDashboard, Users, CalendarCheck, Building2, Shield, LogOut, Menu, X, KanbanSquare } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useCrmAuth } from "@/lib/CrmAuthContext";
 
@@ -22,11 +22,11 @@ export default function Layout() {
     <div className="flex h-full flex-col">
       <div className="flex items-center gap-3 px-6 py-6 border-b border-border">
         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-          <Landmark className="h-5 w-5" />
+          <Zap className="h-5 w-5" />
         </div>
         <div>
-          <h1 className="text-lg font-bold tracking-tight text-foreground">PoliticCRM</h1>
-          <p className="text-xs text-muted-foreground">Gestão Política</p>
+          <h1 className="text-lg font-bold tracking-tight text-foreground">CRM Anhangá</h1>
+          <p className="text-xs text-muted-foreground">Gestão Inteligente</p>
         </div>
       </div>
 
@@ -125,9 +125,9 @@ export default function Layout() {
           </button>
           <Link to="/" className="flex items-center gap-2" onClick={closeMenu}>
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-              <Landmark className="h-4 w-4" />
+              <Zap className="h-4 w-4" />
             </div>
-            <span className="font-bold text-foreground">PoliticCRM</span>
+            <span className="font-bold text-foreground">CRM Anhangá</span>
           </Link>
         </header>
 
