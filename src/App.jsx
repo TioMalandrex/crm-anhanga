@@ -6,7 +6,12 @@ import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import ScrollToTop from './components/ScrollToTop';
-// Add page imports here
+import Layout from './components/Layout';
+import Dashboard from './pages/Dashboard';
+import Politicos from './pages/Politicos';
+import PoliticoDetalhe from './pages/PoliticoDetalhe';
+import PoliticoEditar from './pages/PoliticoEditar';
+import Atendimentos from './pages/Atendimentos';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -34,7 +39,14 @@ const AuthenticatedApp = () => {
   // Render the main app
   return (
     <Routes>
-      {/* Add your page Route elements here */}
+      <Route element={<Layout />}>
+        <Route path="/" element={<Dashboard />} />
+        <Route path="/politicos" element={<Politicos />} />
+        <Route path="/politicos/novo" element={<PoliticoEditar />} />
+        <Route path="/politicos/:id" element={<PoliticoDetalhe />} />
+        <Route path="/politicos/:id/editar" element={<PoliticoEditar />} />
+        <Route path="/atendimentos" element={<Atendimentos />} />
+      </Route>
       <Route path="*" element={<PageNotFound />} />
     </Routes>
   );

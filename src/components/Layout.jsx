@@ -1,0 +1,104 @@
+import React, { useState } from "react";
+import { Outlet, NavLink, Link } from "react-router-dom";
+import { Landmark, LayoutDashboard, Users, CalendarCheck, Menu, X } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+const navItems = [
+  { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
+  { to: "/politicos", label: "Políticos", icon: Users },
+  { to: "/atendimentos", label: "Atendimentos", icon: CalendarCheck },
+];
+
+export default function Layout() {
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  const closeMenu = () => setMenuOpen(false);
+
+  const SidebarContent = () => (
+    <div className="flex h-full flex-col">
+      <div className="flex items-center gap-3 px-6 py-6 border-b border-border">
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+          <Landmark className="h-5 w-5" />
+        </div>
+        <div>
+          <h1 className="text-lg font-bold tracking-tight text-foreground">PoliticCRM</h1>
+          <p className="text-xs text-muted-foreground">Gestão Política</p>
+        </div>
+      </div>
+
+      <nav className="flex-1 px-3 py-4 space-y-1">
+        {navItems.map((item) => (
+          <NavLink
+            key={item.to}
+            to={item.to}
+            end={item.end}
+            onClick={closeMenu}
+            className={({ isActive }) =>
+              cn(
+                "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
+                isActive
+                  ? "bg-primary text-primary-foreground"
+                  : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+              )
+            }
+          >
+            <item.icon className="h-4.5 w-4.5" style={{ width: 18, height: 18 }} />
+            {item.label}
+          </NavLink>
+        ))}
+      </nav>
+
+      <div className="px-6 py-4 border-t border-border">
+        <p className="text-xs text-muted-foreground">© 2026 PoliticCRM</p>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-background">
+      {/* Desktop sidebar */}
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-border bg-sidebar lg:block">
+        <SidebarContent />
+      </aside>
+
+      {/* Mobile sidebar */}
+      {menuOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <div className="absolute inset-0 bg-black/40" onClick={closeMenu} />
+          <aside className="absolute inset-y-0 left-0 w-64 bg-sidebar shadow-xl">
+            <button
+              onClick={closeMenu}
+              className="absolute right-3 top-5 rounded-lg p-1.5 text-muted-foreground hover:bg-accent"
+            >
+              <X className="h-5 w-5" />
+            </button>
+            <SidebarContent />
+          </aside>
+        </div>
+      )}
+
+      {/* Main content */}
+      <div className="lg:pl-64">
+        {/* Mobile top bar */}
+        <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-border bg-background/80 px-4 py-3 backdrop-blur lg:hidden">
+          <button
+            onClick={() => setMenuOpen(true)}
+            className="rounded-lg p-1.5 text-muted-foreground hover:bg-accent"
+          >
+            <Menu className="h-5 w-5" />
+          </button>
+          <Link to="/" className="flex items-center gap-2" onClick={closeMenu}>
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+              <Landmark className="h-4 w-4" />
+            </div>
+            <span className="font-bold text-foreground">PoliticCRM</span>
+          </Link>
+        </header>
+
+        <main className="min-h-screen">
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  );
+}
