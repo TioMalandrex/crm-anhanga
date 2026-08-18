@@ -27,9 +27,12 @@ export default function AtendimentoForm({ politicoId, initialData, onSubmit, isS
     ...initialData,
     politico_id: initialData?.politico_id || politicoId || "",
     data: toDatetimeLocal(initialData?.data),
+    responsavel: initialData?.responsavel || crmUser?.nome_completo || "",
+    colaborador_id: initialData?.colaborador_id || crmUser?.id || "",
   });
   const [politicos, setPoliticos] = useState([]);
   const [loadingPoliticos, setLoadingPoliticos] = useState(!politicoId);
+  const [colaboradores, setColaboradores] = useState([]);
 
   useEffect(() => {
     if (!politicoId) {
@@ -42,6 +45,17 @@ export default function AtendimentoForm({ politicoId, initialData, onSubmit, isS
         .finally(() => setLoadingPoliticos(false));
     }
   }, [politicoId, isAdmin, colaboradorId]);
+
+  useEffect(() => {
+    if (isAdmin) {
+      base44.functions.invoke("crmAuth", { action: "listUsers" })
+        .then((res) => {
+          const approved = (res?.data?.users || []).filter((u) => u.status === "aprovado");
+          setColaboradores(approved);
+        })
+        .catch(() => {});
+    }
+  }, [isAdmin]);
 
   const setField = (field, value) => setForm((prev) => ({ ...prev, [field]: value }));
 
@@ -95,7 +109,25 @@ export default function AtendimentoForm({ politicoId, initialData, onSubmit, isS
 
         <div className="space-y-1.5">
           <Label>Responsável</Label>
-          <Input value={form.responsavel} onChange={(e) => setField("responsavel", e.target.value)} placeholder="Quem atendeu" />
+          {isAdmin ? (
+            <Select
+              value={form.colaborador_id}
+              onValueChange={(v) => {
+                const col = colaboradores.find((c) => c.id === v);
+                setField("colaborador_id", v);
+                setField("responsavel", col?.nome_completo || "");
+              }}
+            >
+              <SelectTrigger><SelectValue placeholder="Selecione o responsável" /></SelectTrigger>
+              <SelectContent>
+                {colaboradores.map((c) => (
+                  <SelectItem key={c.id} value={c.id}>{c.nome_completo}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : (
+            <Input value={form.responsavel} disabled />
+          )}
         </div>
 
         <div className="space-y-1.5 sm:col-span-2">
