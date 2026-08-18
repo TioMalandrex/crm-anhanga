@@ -4,11 +4,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, Building2, Search } from "lucide-react";
+import { Plus, Building2, Search, Download, Upload } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { REGIOES, ESTADOS } from "@/lib/constants";
 import CamaraCard from "@/components/camaras/CamaraCard";
 import { useUserDataScope } from "@/lib/useUserDataScope";
+import { generateTemplate } from "@/lib/excelUtils";
+import ImportModal from "@/components/importacao/ImportModal";
 
 const emptyFilters = { busca: "", regiao: "", estado: "" };
 
@@ -16,6 +18,7 @@ export default function Camaras() {
   const [camaras, setCamaras] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState(emptyFilters);
+  const [importOpen, setImportOpen] = useState(false);
   const { isAdmin } = useUserDataScope();
 
   useEffect(() => {
@@ -44,14 +47,26 @@ export default function Camaras() {
             {loading ? "Carregando..." : `${filtered.length} de ${camaras.length} câmara(s)`}
           </p>
         </div>
-        {isAdmin && (
-          <Button asChild>
-            <Link to="/camaras/novo">
-              <Plus className="h-4 w-4 mr-1" />
-              Nova Câmara
-            </Link>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={() => generateTemplate("camara")}>
+            <Download className="h-4 w-4 mr-1" />
+            Baixar Modelo
           </Button>
-        )}
+          {isAdmin && (
+            <Button variant="outline" onClick={() => setImportOpen(true)}>
+              <Upload className="h-4 w-4 mr-1" />
+              Importar Excel
+            </Button>
+          )}
+          {isAdmin && (
+            <Button asChild>
+              <Link to="/camaras/novo">
+                <Plus className="h-4 w-4 mr-1" />
+                Nova Câmara
+              </Link>
+            </Button>
+          )}
+        </div>
       </div>
 
       <div className="mb-6 rounded-xl border border-border bg-card p-4">
@@ -113,6 +128,18 @@ export default function Camaras() {
           ))}
         </div>
       )}
+
+      <ImportModal
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        entityType="camara"
+        onSuccess={() => {
+          setLoading(true);
+          base44.entities.Camara.list("nome", 500)
+            .then(setCamaras)
+            .finally(() => setLoading(false));
+        }}
+      />
     </div>
   );
 }

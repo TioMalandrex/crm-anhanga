@@ -1,11 +1,14 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Plus, Users } from "lucide-react";
+import { Plus, Users, Download, Upload } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import PoliticoCard from "@/components/politicos/PoliticoCard";
 import PoliticoFilters from "@/components/politicos/PoliticoFilters";
 import { calcularStatusPolitico } from "@/lib/politicoUtils";
+import { useUserDataScope } from "@/lib/useUserDataScope";
+import { generateTemplate } from "@/lib/excelUtils";
+import ImportModal from "@/components/importacao/ImportModal";
 
 const emptyFilters = { busca: "", cargo: "", regiao: "", estado: "", nivel_interesse: "", partido: "", status: "" };
 
@@ -13,6 +16,8 @@ export default function Politicos() {
   const [politicos, setPoliticos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState(emptyFilters);
+  const [importOpen, setImportOpen] = useState(false);
+  const { isAdmin } = useUserDataScope();
 
   useEffect(() => {
     base44.entities.Politico.list("nome", 500)
@@ -44,12 +49,24 @@ export default function Politicos() {
             {loading ? "Carregando..." : `${filtered.length} de ${politicos.length} político(s)`}
           </p>
         </div>
-        <Button asChild>
-          <Link to="/politicos/novo">
-            <Plus className="h-4 w-4 mr-1" />
-            Novo Político
-          </Link>
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={() => generateTemplate("politico")}>
+            <Download className="h-4 w-4 mr-1" />
+            Baixar Modelo
+          </Button>
+          {isAdmin && (
+            <Button variant="outline" onClick={() => setImportOpen(true)}>
+              <Upload className="h-4 w-4 mr-1" />
+              Importar Excel
+            </Button>
+          )}
+          <Button asChild>
+            <Link to="/politicos/novo">
+              <Plus className="h-4 w-4 mr-1" />
+              Novo Político
+            </Link>
+          </Button>
+        </div>
       </div>
 
       <PoliticoFilters filters={filters} onChange={setFilters} onClear={() => setFilters(emptyFilters)} />
@@ -83,6 +100,18 @@ export default function Politicos() {
           </div>
         )}
       </div>
+
+      <ImportModal
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        entityType="politico"
+        onSuccess={() => {
+          setLoading(true);
+          base44.entities.Politico.list("nome", 500)
+            .then(setPoliticos)
+            .finally(() => setLoading(false));
+        }}
+      />
     </div>
   );
 }
