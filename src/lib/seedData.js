@@ -323,6 +323,9 @@ export const seedCamaras = [
   },
 ];
 
+// Re-exporta dados das demais regiões de SC (organizados por mesorregião)
+export { seedCamarasSC, MESORREGIOES_SC } from "./seedDataSC.js";
+
 // Extrai membros da mesa diretora de cada câmara para criar como Políticos
 export function getMembrosFromCamara(camara) {
   const membros = [];
