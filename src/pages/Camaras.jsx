@@ -8,6 +8,7 @@ import { Plus, Building2, Search } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { REGIOES, ESTADOS } from "@/lib/constants";
 import CamaraCard from "@/components/camaras/CamaraCard";
+import { useUserDataScope } from "@/lib/useUserDataScope";
 
 const emptyFilters = { busca: "", regiao: "", estado: "" };
 
@@ -15,6 +16,7 @@ export default function Camaras() {
   const [camaras, setCamaras] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState(emptyFilters);
+  const { isAdmin } = useUserDataScope();
 
   useEffect(() => {
     base44.entities.Camara.list("nome", 500)
@@ -42,12 +44,14 @@ export default function Camaras() {
             {loading ? "Carregando..." : `${filtered.length} de ${camaras.length} câmara(s)`}
           </p>
         </div>
-        <Button asChild>
-          <Link to="/camaras/novo">
-            <Plus className="h-4 w-4 mr-1" />
-            Nova Câmara
-          </Link>
-        </Button>
+        {isAdmin && (
+          <Button asChild>
+            <Link to="/camaras/novo">
+              <Plus className="h-4 w-4 mr-1" />
+              Nova Câmara
+            </Link>
+          </Button>
+        )}
       </div>
 
       <div className="mb-6 rounded-xl border border-border bg-card p-4">
@@ -93,7 +97,7 @@ export default function Camaras() {
           <p className="mt-1 text-sm text-muted-foreground">
             {camaras.length === 0 ? "Comece cadastrando a primeira câmara." : "Tente ajustar os filtros."}
           </p>
-          {camaras.length === 0 && (
+          {camaras.length === 0 && isAdmin && (
             <Button asChild className="mt-4">
               <Link to="/camaras/novo">
                 <Plus className="h-4 w-4 mr-1" />

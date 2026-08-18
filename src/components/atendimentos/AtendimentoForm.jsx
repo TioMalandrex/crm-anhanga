@@ -36,15 +36,12 @@ export default function AtendimentoForm({ politicoId, initialData, onSubmit, isS
 
   useEffect(() => {
     if (!politicoId) {
-      const promise = isAdmin
-        ? base44.entities.Politico.list("nome", 500)
-        : base44.entities.Politico.filter({ colaborador_id: colaboradorId }, "nome", 500);
-      promise
+      base44.entities.Politico.list("nome", 500)
         .then(setPoliticos)
         .catch(() => {})
         .finally(() => setLoadingPoliticos(false));
     }
-  }, [politicoId, isAdmin, colaboradorId]);
+  }, [politicoId]);
 
   useEffect(() => {
     if (isAdmin) {

@@ -6,7 +6,6 @@ import { base44 } from "@/api/base44Client";
 import PoliticoCard from "@/components/politicos/PoliticoCard";
 import PoliticoFilters from "@/components/politicos/PoliticoFilters";
 import { calcularStatusPolitico } from "@/lib/politicoUtils";
-import { useUserDataScope } from "@/lib/useUserDataScope";
 
 const emptyFilters = { busca: "", cargo: "", regiao: "", estado: "", nivel_interesse: "", partido: "", status: "" };
 
@@ -15,16 +14,11 @@ export default function Politicos() {
   const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState(emptyFilters);
 
-  const { isAdmin, colaboradorId } = useUserDataScope();
-
   useEffect(() => {
-    const promise = isAdmin
-      ? base44.entities.Politico.list("nome", 500)
-      : base44.entities.Politico.filter({ colaborador_id: colaboradorId }, "nome", 500);
-    promise
+    base44.entities.Politico.list("nome", 500)
       .then(setPoliticos)
       .finally(() => setLoading(false));
-  }, [isAdmin, colaboradorId]);
+  }, []);
 
   const filtered = politicos.filter((p) => {
     if (filters.busca) {

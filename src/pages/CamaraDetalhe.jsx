@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, Pencil, Building2, Phone, Mail, Globe, MapPin, Users, Mailbox } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import { useUserDataScope } from "@/lib/useUserDataScope";
 
 function InfoRow({ icon: Icon, label, value }) {
   if (!value) return null;
@@ -26,6 +27,7 @@ export default function CamaraDetalhe() {
   const navigate = useNavigate();
   const [camara, setCamara] = useState(null);
   const [loading, setLoading] = useState(true);
+  const { isAdmin } = useUserDataScope();
 
   useEffect(() => {
     base44.entities.Camara.get(id)
@@ -77,12 +79,14 @@ export default function CamaraDetalhe() {
                   <h1 className="text-xl font-bold tracking-tight">{camara.cidade}</h1>
                   <p className="text-sm text-muted-foreground">{camara.nome}</p>
                 </div>
-                <Button variant="outline" size="sm" asChild>
-                  <Link to={`/camaras/${camara.id}/editar`}>
-                    <Pencil className="h-4 w-4 mr-1" />
-                    Editar
-                  </Link>
-                </Button>
+                {isAdmin && (
+                  <Button variant="outline" size="sm" asChild>
+                    <Link to={`/camaras/${camara.id}/editar`}>
+                      <Pencil className="h-4 w-4 mr-1" />
+                      Editar
+                    </Link>
+                  </Button>
+                )}
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 {camara.num_vereadores != null && (

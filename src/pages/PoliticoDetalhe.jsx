@@ -55,13 +55,8 @@ export default function PoliticoDetalhe() {
       base44.entities.Atendimento.filter(atendimentosQuery, "-data", 50),
     ])
       .then(([p, a]) => {
-        if (!isAdmin && p.colaborador_id !== colaboradorId) {
-          setPolitico(null);
-          setAtendimentos([]);
-        } else {
-          setPolitico(p);
-          setAtendimentos(a);
-        }
+        setPolitico(p);
+        setAtendimentos(a);
       })
       .finally(() => setLoading(false));
   };
@@ -105,6 +100,7 @@ export default function PoliticoDetalhe() {
   const interesse = NIVEIS_INTERESSE.find((n) => n.value === politico.nivel_interesse);
   const status = STATUS_POLITICO.find((s) => s.value === calcularStatusPolitico(politico));
   const iniciais = (politico.nome || "?").split(" ").slice(0, 2).map((p) => p[0]).join("").toUpperCase();
+  const canEdit = isAdmin || politico.colaborador_id === colaboradorId;
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 lg:px-8">
@@ -126,12 +122,14 @@ export default function PoliticoDetalhe() {
                   <h1 className="text-xl font-bold tracking-tight">{politico.nome}</h1>
                   <p className="text-sm text-muted-foreground">{cargo}{politico.partido ? ` • ${politico.partido}` : ""}</p>
                 </div>
-                <Button variant="outline" size="sm" asChild>
-                  <Link to={`/politicos/${politico.id}/editar`}>
-                    <Pencil className="h-4 w-4 mr-1" />
-                    Editar
-                  </Link>
-                </Button>
+                {canEdit && (
+                  <Button variant="outline" size="sm" asChild>
+                    <Link to={`/politicos/${politico.id}/editar`}>
+                      <Pencil className="h-4 w-4 mr-1" />
+                      Editar
+                    </Link>
+                  </Button>
+                )}
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
                 {interesse && <Badge variant="outline" className={interesse.badgeClass}>Interesse: {interesse.label}</Badge>}
@@ -202,10 +200,12 @@ export default function PoliticoDetalhe() {
               <MessageSquare className="h-4 w-4 text-muted-foreground" />
               Atendimentos ({atendimentos.length})
             </CardTitle>
-            <Button size="sm" onClick={() => setDialogOpen(true)}>
-              <Plus className="h-4 w-4 mr-1" />
-              Novo Atendimento
-            </Button>
+            {canEdit && (
+              <Button size="sm" onClick={() => setDialogOpen(true)}>
+                <Plus className="h-4 w-4 mr-1" />
+                Novo Atendimento
+              </Button>
+            )}
           </CardHeader>
           <CardContent>
             <AtendimentoList atendimentos={atendimentos} politicoMap={{ [politico.id]: politico.nome }} onChanged={loadData} />
