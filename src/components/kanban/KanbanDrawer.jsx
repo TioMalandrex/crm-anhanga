@@ -27,10 +27,10 @@ function InfoRow({ icon: Icon, label, value }) {
   if (!value) return null;
   return (
     <div className="flex items-start gap-2">
-      <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
+      <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" />
       <div className="min-w-0">
-        <p className="text-[10px] text-slate-400">{label}</p>
-        <p className="truncate text-sm text-slate-700">{value}</p>
+        <p className="text-[10px] text-muted-foreground">{label}</p>
+        <p className="truncate text-sm text-foreground">{value}</p>
       </div>
     </div>
   );
@@ -62,16 +62,16 @@ export default function KanbanDrawer({ open, onOpenChange, politico, atendimento
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="w-full overflow-y-auto p-0 sm:max-w-[480px]">
         {/* Header */}
-        <div className="sticky top-0 z-10 border-b border-slate-200 bg-white px-6 py-4 pr-10">
-          <h2 className="text-lg font-bold text-slate-800">{politico.nome}</h2>
-          <p className="text-sm text-slate-500">
+        <div className="sticky top-0 z-10 border-b border-border bg-card px-6 py-4 pr-10">
+          <h2 className="text-lg font-bold text-foreground">{politico.nome}</h2>
+          <p className="text-sm text-muted-foreground">
             {cargoLabel} • {politico.partido || "Sem partido"}
           </p>
         </div>
 
         {/* Dados cadastrais */}
-        <div className="space-y-4 border-b border-slate-100 px-6 py-4">
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+        <div className="space-y-4 border-b border-border/50 px-6 py-4">
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             Dados Cadastrais
           </h3>
           <div className="grid grid-cols-2 gap-3">
@@ -96,7 +96,7 @@ export default function KanbanDrawer({ open, onOpenChange, politico, atendimento
             </div>
           )}
           {politico.observacoes && (
-            <div className="rounded-lg bg-slate-50 p-3 text-sm text-slate-600">
+            <div className="rounded-lg bg-muted/50 p-3 text-sm text-muted-foreground">
               {politico.observacoes}
             </div>
           )}
@@ -105,7 +105,7 @@ export default function KanbanDrawer({ open, onOpenChange, politico, atendimento
         {/* Histórico de atendimentos */}
         <div className="px-6 py-4">
           <div className="mb-4 flex items-center justify-between">
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               Histórico ({sortedAtendimentos.length})
             </h3>
             <Button size="sm" variant="outline" onClick={() => setShowForm(!showForm)}>
@@ -115,7 +115,7 @@ export default function KanbanDrawer({ open, onOpenChange, politico, atendimento
           </div>
 
           {showForm && (
-            <div className="mb-4 rounded-lg border border-slate-200 bg-slate-50 p-4">
+            <div className="mb-4 rounded-lg border border-border bg-muted/30 p-4">
               <AtendimentoForm
                 politicoId={politico.id}
                 onSubmit={handleSubmit}
@@ -126,7 +126,7 @@ export default function KanbanDrawer({ open, onOpenChange, politico, atendimento
           )}
 
           {sortedAtendimentos.length === 0 ? (
-            <p className="py-8 text-center text-sm text-slate-400">
+            <p className="py-8 text-center text-sm text-muted-foreground">
               Nenhum atendimento registrado.
             </p>
           ) : (
@@ -142,11 +142,11 @@ export default function KanbanDrawer({ open, onOpenChange, politico, atendimento
                       <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary">
                         <Icon className="h-4 w-4" />
                       </div>
-                      {!isLast && <div className="w-px flex-1 bg-slate-200" />}
+                      {!isLast && <div className="w-px flex-1 bg-border" />}
                     </div>
                     <div className={`flex-1 ${isLast ? "pb-0" : "pb-4"}`}>
                       <div className="flex items-center justify-between">
-                        <span className="text-sm font-medium text-slate-700">
+                        <span className="text-sm font-medium text-foreground">
                           {tipo?.label || "—"}
                         </span>
                         {statusInfo && (
@@ -157,15 +157,15 @@ export default function KanbanDrawer({ open, onOpenChange, politico, atendimento
                           </span>
                         )}
                       </div>
-                      <p className="text-xs text-slate-400">{formatDateTime(a.data)}</p>
-                      <p className="mt-1 text-sm text-slate-600">{a.assunto}</p>
+                      <p className="text-xs text-muted-foreground">{formatDateTime(a.data)}</p>
+                      <p className="mt-1 text-sm text-muted-foreground">{a.assunto}</p>
                       {a.resultado && (
-                        <p className="mt-1 text-xs text-slate-500">
+                        <p className="mt-1 text-xs text-muted-foreground">
                           <strong>Resultado:</strong> {a.resultado}
                         </p>
                       )}
                       {a.responsavel && (
-                        <p className="mt-1 text-xs text-slate-400">
+                        <p className="mt-1 text-xs text-muted-foreground">
                           Responsável: {a.responsavel}
                         </p>
                       )}

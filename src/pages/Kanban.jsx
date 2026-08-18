@@ -108,18 +108,18 @@ export default function Kanban() {
 
   if (loading) {
     return (
-      <div className="flex h-screen items-center justify-center bg-[#f4f5f7]">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-slate-200 border-t-slate-800"></div>
+      <div className="flex h-screen items-center justify-center bg-background">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-muted border-t-primary"></div>
       </div>
     );
   }
 
   return (
-    <div className="flex h-[calc(100vh-57px)] flex-col bg-[#f4f5f7] lg:h-screen">
+    <div className="flex h-[calc(100vh-57px)] flex-col bg-background lg:h-screen">
       {/* Header */}
-      <div className="border-b border-slate-200 bg-white px-6 py-4">
-        <h1 className="text-xl font-bold text-slate-800">Kanban Comercial</h1>
-        <p className="text-sm text-slate-500">
+      <div className="border-b border-border bg-card px-6 py-4">
+        <h1 className="text-xl font-bold text-foreground">Kanban Comercial</h1>
+        <p className="text-sm text-muted-foreground">
           Funil de vendas — {politicos.length} {politicos.length === 1 ? "político" : "políticos"} no pipeline
         </p>
       </div>
@@ -138,27 +138,27 @@ export default function Kanban() {
                       ref={provided.innerRef}
                       {...provided.droppableProps}
                       className={`flex w-72 flex-col rounded-lg transition-colors ${
-                        snapshot.isDraggingOver ? "bg-slate-300/50" : "bg-slate-200/40"
+                        snapshot.isDraggingOver ? "bg-muted-foreground/20" : "bg-muted/40"
                       }`}
                     >
                       {/* Column header */}
-                      <div className="mx-1 mt-1 rounded-lg bg-white p-3 shadow-sm">
+                      <div className="mx-1 mt-1 rounded-lg bg-card p-3 shadow-sm">
                         <div className="flex items-center justify-between">
                           <span className="flex items-center gap-2">
                             <span
                               className="h-2.5 w-2.5 rounded-full"
                               style={{ backgroundColor: etapa.color }}
                             />
-                            <span className="text-sm font-semibold text-slate-700">
+                            <span className="text-sm font-semibold text-foreground">
                               {etapa.label}
                             </span>
                           </span>
-                          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-400">
+                          <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
                             {items.length}
                           </span>
                         </div>
                         {total > 0 && (
-                          <p className="mt-1 text-sm font-bold text-emerald-600">
+                          <p className="mt-1 text-sm font-bold text-primary">
                             {formatCurrency(total)}
                           </p>
                         )}
@@ -178,7 +178,7 @@ export default function Kanban() {
                         ))}
                         {provided.placeholder}
                         {items.length === 0 && !snapshot.isDraggingOver && (
-                          <div className="flex h-20 items-center justify-center rounded-lg border-2 border-dashed border-slate-300 text-xs text-slate-400">
+                          <div className="flex h-20 items-center justify-center rounded-lg border-2 border-dashed border-border text-xs text-muted-foreground">
                             Arraste cards aqui
                           </div>
                         )}

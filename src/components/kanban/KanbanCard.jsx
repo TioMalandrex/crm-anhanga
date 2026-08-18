@@ -38,7 +38,7 @@ export default function KanbanCard({ politico, index, lastAtendimentoDate, onCar
           {...provided.draggableProps}
           {...provided.dragHandleProps}
           onClick={() => onCardClick(politico)}
-          className={`group relative cursor-pointer rounded-lg border border-slate-200 bg-white p-3 shadow-sm transition-all hover:shadow-md ${
+          className={`group relative cursor-pointer rounded-lg border border-border bg-card p-3 shadow-sm transition-all hover:shadow-md ${
             snapshot.isDragging ? "rotate-1 shadow-lg ring-2 ring-primary/30" : ""
           }`}
         >
@@ -53,7 +53,7 @@ export default function KanbanCard({ politico, index, lastAtendimentoDate, onCar
               <PopoverTrigger asChild>
                 <button
                   onClick={(e) => e.stopPropagation()}
-                  className="rounded p-1 text-slate-400 opacity-0 transition-opacity hover:bg-slate-100 hover:text-slate-600 group-hover:opacity-100"
+                  className="rounded p-1 text-muted-foreground opacity-0 transition-opacity hover:bg-muted hover:text-foreground group-hover:opacity-100"
                 >
                   <MoreVertical className="h-3.5 w-3.5" />
                 </button>
@@ -64,9 +64,9 @@ export default function KanbanCard({ politico, index, lastAtendimentoDate, onCar
                 align="end"
               >
                 <div className="space-y-3">
-                  <h4 className="text-sm font-semibold text-slate-800">Editar Deal</h4>
+                  <h4 className="text-sm font-semibold text-foreground">Editar Deal</h4>
                   <div className="space-y-1.5">
-                    <label className="text-xs text-slate-500">Status</label>
+                    <label className="text-xs text-muted-foreground">Status</label>
                     <Select value={dealStatus} onValueChange={setDealStatus}>
                       <SelectTrigger className="h-8 text-xs">
                         <SelectValue />
@@ -81,7 +81,7 @@ export default function KanbanCard({ politico, index, lastAtendimentoDate, onCar
                     </Select>
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-xs text-slate-500">Valor (R$)</label>
+                    <label className="text-xs text-muted-foreground">Valor (R$)</label>
                     <Input
                       type="number"
                       value={dealValor}
@@ -99,12 +99,12 @@ export default function KanbanCard({ politico, index, lastAtendimentoDate, onCar
           </div>
 
           {/* Name */}
-          <h4 className="mb-0.5 text-sm font-semibold leading-tight text-slate-800">
+          <h4 className="mb-0.5 text-sm font-semibold leading-tight text-foreground">
             {politico.nome}
           </h4>
 
           {/* Secondary info */}
-          <p className="mb-2 text-[11px] text-slate-500">
+          <p className="mb-2 text-[11px] text-muted-foreground">
             {cargoLabel} • {politico.partido || "Sem partido"} • {politico.cidade || "—"}
           </p>
 
@@ -119,20 +119,20 @@ export default function KanbanCard({ politico, index, lastAtendimentoDate, onCar
 
           {/* Deal value */}
           {politico.deal_valor ? (
-            <p className="mb-2 text-sm font-bold text-emerald-600">
+            <p className="mb-2 text-sm font-bold text-primary">
               {formatCurrency(politico.deal_valor)}
             </p>
           ) : null}
 
           {/* Footer: last date + contact icons */}
-          <div className="flex items-center justify-between border-t border-slate-100 pt-2">
-            <span className="flex items-center gap-1 text-[10px] text-slate-400">
+          <div className="flex items-center justify-between border-t border-border/50 pt-2">
+            <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
               <Calendar className="h-3 w-3" />
               {formatDate(lastAtendimentoDate)}
             </span>
             <div className="flex items-center gap-1.5">
-              {politico.telefone && <Phone className="h-3 w-3 text-slate-400" />}
-              {politico.email && <Mail className="h-3 w-3 text-slate-400" />}
+              {politico.telefone && <Phone className="h-3 w-3 text-muted-foreground" />}
+              {politico.email && <Mail className="h-3 w-3 text-muted-foreground" />}
             </div>
           </div>
         </div>
