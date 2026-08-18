@@ -5,40 +5,67 @@ import { ETAPAS_FUNIL } from "@/lib/constants";
 import { useToast } from "@/components/ui/use-toast";
 import KanbanCard from "@/components/kanban/KanbanCard";
 import KanbanDrawer from "@/components/kanban/KanbanDrawer";
+import AddDealDialog from "@/components/kanban/AddDealDialog";
 import { useUserDataScope } from "@/lib/useUserDataScope";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Plus } from "lucide-react";
 
 const formatCurrency = (v) =>
   new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(v || 0);
 
 export default function Kanban() {
+  const [deals, setDeals] = useState([]);
   const [politicos, setPoliticos] = useState([]);
   const [atendimentos, setAtendimentos] = useState([]);
+  const [colaboradores, setColaboradores] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedPolitico, setSelectedPolitico] = useState(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
+  const [colaboradorFilter, setColaboradorFilter] = useState("all");
   const { toast } = useToast();
-
   const { isAdmin, colaboradorId } = useUserDataScope();
 
   useEffect(() => {
-    // Políticos são base compartilhada (leitura para todos) — sempre carrega todos
     const politicosPromise = base44.entities.Politico.list("-created_date", 500);
-    // Atendimentos são dados operacionais — filtrados por colaborador para usuários comuns
+
+    let dealsPromise;
+    if (isAdmin) {
+      dealsPromise = colaboradorFilter === "all"
+        ? base44.entities.Deal.list("-created_date", 500)
+        : base44.entities.Deal.filter({ colaborador_id: colaboradorFilter }, "-created_date", 500);
+    } else {
+      dealsPromise = base44.entities.Deal.filter({ colaborador_id: colaboradorId }, "-created_date", 500);
+    }
+
     const atendimentosPromise = isAdmin
       ? base44.entities.Atendimento.list("-data", 500)
       : base44.entities.Atendimento.filter({ colaborador_id: colaboradorId }, "-data", 500);
-    Promise.all([politicosPromise, atendimentosPromise])
-      .then(([p, a]) => {
+
+    const colaboradoresPromise = isAdmin
+      ? base44.entities.Colaborador.list("nome_completo", 100)
+      : Promise.resolve([]);
+
+    Promise.all([politicosPromise, dealsPromise, atendimentosPromise, colaboradoresPromise])
+      .then(([p, d, a, c]) => {
         setPoliticos(p);
+        setDeals(d);
         setAtendimentos(a);
+        setColaboradores(c);
       })
       .catch(() => {
         toast({ title: "Erro ao carregar dados do Kanban", variant: "destructive" });
       })
       .finally(() => setLoading(false));
-  }, [isAdmin, colaboradorId]);
+  }, [isAdmin, colaboradorId, colaboradorFilter]);
 
-  // Group atendimentos by politico_id (already sorted by date desc from API)
+  const politicoMap = useMemo(() => {
+    const map = {};
+    politicos.forEach((p) => { map[p.id] = p; });
+    return map;
+  }, [politicos]);
+
   const atendimentosByPolitico = useMemo(() => {
     const map = {};
     atendimentos.forEach((a) => {
@@ -51,60 +78,65 @@ export default function Kanban() {
     return map;
   }, [atendimentos]);
 
-  // Group politicos by etapa_funil
-  const politicosByEtapa = useMemo(() => {
+  const dealsByEtapa = useMemo(() => {
     const columns = {};
     ETAPAS_FUNIL.forEach((e) => { columns[e.value] = []; });
-    politicos.forEach((p) => {
-      const etapa = p.etapa_funil || "prospeccao";
+    deals.forEach((d) => {
+      const etapa = d.etapa_funil || "prospeccao";
       if (!columns[etapa]) columns[etapa] = [];
-      columns[etapa].push(p);
+      columns[etapa].push(d);
     });
     return columns;
-  }, [politicos]);
+  }, [deals]);
 
   const onDragEnd = (result) => {
     const { source, destination, draggableId } = result;
     if (!destination) return;
-    if (!isAdmin) return; // usuários comuns não podem editar a base compartilhada
     if (source.droppableId === destination.droppableId && source.index === destination.index) return;
 
-    const politico = politicos.find((p) => p.id === draggableId);
-    if (!politico) return;
+    const deal = deals.find((d) => d.id === draggableId);
+    if (!deal) return;
     const newEtapa = destination.droppableId;
-    const oldEtapa = politico.etapa_funil || "prospeccao";
+    const oldEtapa = deal.etapa_funil || "prospeccao";
 
-    // Optimistic update
-    setPoliticos((prev) =>
-      prev.map((p) => (p.id === draggableId ? { ...p, etapa_funil: newEtapa } : p))
+    setDeals((prev) =>
+      prev.map((d) => (d.id === draggableId ? { ...d, etapa_funil: newEtapa } : d))
     );
 
-    // API call in background
-    base44.entities.Politico.update(draggableId, { etapa_funil: newEtapa }).catch(() => {
-      // Revert on error
-      setPoliticos((prev) =>
-        prev.map((p) => (p.id === draggableId ? { ...p, etapa_funil: oldEtapa } : p))
+    base44.entities.Deal.update(draggableId, { etapa_funil: newEtapa }).catch(() => {
+      setDeals((prev) =>
+        prev.map((d) => (d.id === draggableId ? { ...d, etapa_funil: oldEtapa } : d))
       );
       toast({ title: "Erro ao mover card", variant: "destructive" });
     });
   };
 
-  const handleCardClick = (politico) => {
-    setSelectedPolitico(politico);
-    setDrawerOpen(true);
+  const handleCardClick = (deal) => {
+    const politico = politicoMap[deal.politico_id];
+    if (politico) {
+      setSelectedPolitico(politico);
+      setDrawerOpen(true);
+    }
   };
 
-  const handleDealUpdate = (politicoId, data) => {
-    if (!isAdmin) return; // usuários comuns não podem editar a base compartilhada
-    setPoliticos((prev) =>
-      prev.map((p) => (p.id === politicoId ? { ...p, ...data } : p))
+  const handleDealUpdate = (dealId, data) => {
+    setDeals((prev) =>
+      prev.map((d) => (d.id === dealId ? { ...d, ...data } : d))
     );
-    if (selectedPolitico?.id === politicoId) {
-      setSelectedPolitico((prev) => ({ ...prev, ...data }));
-    }
-    base44.entities.Politico.update(politicoId, data).catch(() => {
+    base44.entities.Deal.update(dealId, data).catch(() => {
       toast({ title: "Erro ao atualizar deal", variant: "destructive" });
     });
+  };
+
+  const handleDealDelete = (dealId) => {
+    base44.entities.Deal.delete(dealId)
+      .then(() => {
+        setDeals((prev) => prev.filter((d) => d.id !== dealId));
+        toast({ title: "Deal removido do seu Kanban" });
+      })
+      .catch(() => {
+        toast({ title: "Erro ao remover deal", variant: "destructive" });
+      });
   };
 
   const handleNewAtendimento = async (data) => {
@@ -112,6 +144,15 @@ export default function Kanban() {
     setAtendimentos((prev) => [created, ...prev]);
     toast({ title: "Atendimento registrado com sucesso!" });
     return created;
+  };
+
+  const handleAddDeal = async (data) => {
+    const created = await base44.entities.Deal.create({
+      ...data,
+      colaborador_id: colaboradorId,
+    });
+    setDeals((prev) => [created, ...prev]);
+    toast({ title: "Político adicionado ao seu Kanban!" });
   };
 
   if (loading) {
@@ -126,10 +167,33 @@ export default function Kanban() {
     <div className="flex h-[calc(100vh-57px)] flex-col bg-background lg:h-screen">
       {/* Header */}
       <div className="border-b border-border bg-card px-6 py-4">
-        <h1 className="text-xl font-bold text-foreground">Kanban Comercial</h1>
-        <p className="text-sm text-muted-foreground">
-          Funil de vendas — {politicos.length} {politicos.length === 1 ? "político" : "políticos"} no pipeline
-        </p>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h1 className="text-xl font-bold text-foreground">Kanban Comercial</h1>
+            <p className="text-sm text-muted-foreground">
+              {isAdmin ? "Visão geral do funil" : "Seu funil de vendas privado"} — {deals.length} {deals.length === 1 ? "deal" : "deals"} no pipeline
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            {isAdmin && (
+              <Select value={colaboradorFilter} onValueChange={setColaboradorFilter}>
+                <SelectTrigger className="w-52">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Todos os colaboradores</SelectItem>
+                  {colaboradores.map((c) => (
+                    <SelectItem key={c.id} value={c.id}>{c.nome_completo}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+            <Button onClick={() => setAddOpen(true)}>
+              <Plus className="h-4 w-4 mr-1" />
+              Adicionar ao Funil
+            </Button>
+          </div>
+        </div>
       </div>
 
       {/* Board */}
@@ -137,8 +201,8 @@ export default function Kanban() {
         <div className="flex-1 overflow-x-auto overflow-y-hidden p-4">
           <div className="flex h-full min-w-max gap-4">
             {ETAPAS_FUNIL.map((etapa) => {
-              const items = politicosByEtapa[etapa.value] || [];
-              const total = items.reduce((sum, p) => sum + (p.deal_valor || 0), 0);
+              const items = dealsByEtapa[etapa.value] || [];
+              const total = items.reduce((sum, d) => sum + (d.deal_valor || 0), 0);
               return (
                 <Droppable key={etapa.value} droppableId={etapa.value}>
                   {(provided, snapshot) => (
@@ -149,39 +213,32 @@ export default function Kanban() {
                         snapshot.isDraggingOver ? "bg-muted-foreground/20" : "bg-muted/40"
                       }`}
                     >
-                      {/* Column header */}
                       <div className="mx-1 mt-1 rounded-lg bg-card p-3 shadow-sm">
                         <div className="flex items-center justify-between">
                           <span className="flex items-center gap-2">
-                            <span
-                              className="h-2.5 w-2.5 rounded-full"
-                              style={{ backgroundColor: etapa.color }}
-                            />
-                            <span className="text-sm font-semibold text-foreground">
-                              {etapa.label}
-                            </span>
+                            <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: etapa.color }} />
+                            <span className="text-sm font-semibold text-foreground">{etapa.label}</span>
                           </span>
                           <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
                             {items.length}
                           </span>
                         </div>
                         {total > 0 && (
-                          <p className="mt-1 text-sm font-bold text-primary">
-                            {formatCurrency(total)}
-                          </p>
+                          <p className="mt-1 text-sm font-bold text-primary">{formatCurrency(total)}</p>
                         )}
                       </div>
 
-                      {/* Cards area */}
                       <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-1.5 py-2">
-                        {items.map((p, index) => (
+                        {items.map((deal, index) => (
                           <KanbanCard
-                            key={p.id}
-                            politico={p}
+                            key={deal.id}
+                            deal={deal}
+                            politico={politicoMap[deal.politico_id]}
                             index={index}
-                            lastAtendimentoDate={atendimentosByPolitico[p.id]?.[0]?.data}
+                            lastAtendimentoDate={atendimentosByPolitico[deal.politico_id]?.[0]?.data}
                             onCardClick={handleCardClick}
                             onDealUpdate={handleDealUpdate}
+                            onDealDelete={handleDealDelete}
                           />
                         ))}
                         {provided.placeholder}
@@ -200,13 +257,20 @@ export default function Kanban() {
         </div>
       </DragDropContext>
 
-      {/* Drawer */}
       <KanbanDrawer
         open={drawerOpen}
         onOpenChange={setDrawerOpen}
         politico={selectedPolitico}
         atendimentos={selectedPolitico ? atendimentosByPolitico[selectedPolitico.id] || [] : []}
         onNewAtendimento={handleNewAtendimento}
+      />
+
+      <AddDealDialog
+        open={addOpen}
+        onOpenChange={setAddOpen}
+        politicos={politicos}
+        existingDealPoliticoIds={deals.map((d) => d.politico_id)}
+        onAdd={handleAddDeal}
       />
     </div>
   );

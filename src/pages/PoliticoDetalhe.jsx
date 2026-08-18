@@ -100,7 +100,7 @@ export default function PoliticoDetalhe() {
   const interesse = NIVEIS_INTERESSE.find((n) => n.value === politico.nivel_interesse);
   const status = STATUS_POLITICO.find((s) => s.value === calcularStatusPolitico(politico));
   const iniciais = (politico.nome || "?").split(" ").slice(0, 2).map((p) => p[0]).join("").toUpperCase();
-  const canEdit = isAdmin || politico.colaborador_id === colaboradorId;
+  const canEdit = true; // base compartilhada — todos os usuários podem editar
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 lg:px-8">

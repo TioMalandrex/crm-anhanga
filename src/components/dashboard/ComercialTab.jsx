@@ -15,7 +15,7 @@ const isThisMonth = (iso) => {
   return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
 };
 
-export default function ComercialTab({ politicos, atendimentos }) {
+export default function ComercialTab({ politicos, atendimentos, deals }) {
   const kpis = useMemo(() => {
     const now = new Date();
 
@@ -36,27 +36,27 @@ export default function ComercialTab({ politicos, atendimentos }) {
       (a) => a.tipo === "reuniao" && a.status === "realizado" && isThisMonth(a.data)
     ).length;
 
-    const propostasEnviadas = politicos.filter(
-      (p) => p.etapa_funil === "proposta_enviada"
+    const propostasEnviadas = deals.filter(
+      (d) => d.etapa_funil === "proposta_enviada"
     ).length;
 
-    const novosClientes = politicos.filter((p) => p.etapa_funil === "cliente").length;
+    const novosClientes = deals.filter((d) => d.etapa_funil === "cliente").length;
 
     const taxaConversao = novosLeads > 0
       ? ((novosClientes / novosLeads) * 100).toFixed(1)
       : "0.0";
 
-    // Ciclo médio: para cada político com etapa_funil = 'cliente',
-    // calcular dias entre created_date e a data do atendimento mais recente
-    const clientes = politicos.filter((p) => p.etapa_funil === "cliente");
-    const ciclos = clientes
-      .map((p) => {
-        const poliAtendimentos = atendimentos.filter((a) => a.politico_id === p.id);
+    const clienteDeals = deals.filter((d) => d.etapa_funil === "cliente");
+    const ciclos = clienteDeals
+      .map((deal) => {
+        const politico = politicos.find((p) => p.id === deal.politico_id);
+        if (!politico) return null;
+        const poliAtendimentos = atendimentos.filter((a) => a.politico_id === deal.politico_id);
         if (poliAtendimentos.length === 0) return null;
         const latest = poliAtendimentos.sort(
           (a, b) => new Date(b.data) - new Date(a.data)
         )[0];
-        const created = new Date(p.created_date);
+        const created = new Date(politico.created_date);
         const latestDate = new Date(latest.data);
         return Math.round((latestDate - created) / (1000 * 60 * 60 * 24));
       })
@@ -77,20 +77,20 @@ export default function ComercialTab({ politicos, atendimentos }) {
       taxaConversao,
       cicloMedio,
     };
-  }, [politicos, atendimentos]);
+  }, [politicos, atendimentos, deals]);
 
   const funnelData = useMemo(() => {
     return ETAPAS_FUNIL.map((etapa) => {
-      const items = politicos.filter(
-        (p) => (p.etapa_funil || "prospeccao") === etapa.value
+      const items = deals.filter(
+        (d) => (d.etapa_funil || "prospeccao") === etapa.value
       );
       return {
         ...etapa,
         count: items.length,
-        total: items.reduce((sum, p) => sum + (p.deal_valor || 0), 0),
+        total: items.reduce((sum, d) => sum + (d.deal_valor || 0), 0),
       };
     });
-  }, [politicos]);
+  }, [deals]);
 
   const maxCount = Math.max(...funnelData.map((d) => d.count), 1);
 
@@ -139,7 +139,7 @@ export default function ComercialTab({ politicos, atendimentos }) {
                   {etapa.label}
                 </span>
                 <span className="text-muted-foreground">
-                  {etapa.count} {etapa.count === 1 ? "político" : "políticos"}
+                  {etapa.count} {etapa.count === 1 ? "deal" : "deals"}
                   {etapa.total > 0 && (
                     <span className="ml-2 font-semibold text-primary">
                       {formatCurrency(etapa.total)}

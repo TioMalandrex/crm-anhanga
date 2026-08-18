@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Draggable } from "@hello-pangea/dnd";
-import { Phone, Mail, MoreVertical, Calendar } from "lucide-react";
+import { Phone, Mail, MoreVertical, Calendar, Trash2 } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,31 +13,38 @@ const formatCurrency = (v) =>
 const formatDate = (iso) =>
   iso ? new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) : "—";
 
-export default function KanbanCard({ politico, index, lastAtendimentoDate, onCardClick, onDealUpdate }) {
-  const [dealStatus, setDealStatus] = useState(politico.deal_status || "nova");
-  const [dealValor, setDealValor] = useState(politico.deal_valor || "");
+export default function KanbanCard({ deal, politico, index, lastAtendimentoDate, onCardClick, onDealUpdate, onDealDelete }) {
+  const [dealStatus, setDealStatus] = useState(deal.deal_status || "nova");
+  const [dealValor, setDealValor] = useState(deal.deal_valor || "");
   const [popoverOpen, setPopoverOpen] = useState(false);
 
-  const dealBadge = DEAL_STATUS.find((d) => d.value === (politico.deal_status || "nova")) || DEAL_STATUS[0];
-  const interesseBadge = NIVEIS_INTERESSE.find((n) => n.value === politico.nivel_interesse) || NIVEIS_INTERESSE[3];
-  const cargoLabel = getLabel(CARGOS, politico.cargo);
+  const dealBadge = DEAL_STATUS.find((d) => d.value === (deal.deal_status || "nova")) || DEAL_STATUS[0];
+  const interesseBadge = NIVEIS_INTERESSE.find((n) => n.value === politico?.nivel_interesse) || NIVEIS_INTERESSE[3];
+  const cargoLabel = getLabel(CARGOS, politico?.cargo);
 
   const handleSave = () => {
-    onDealUpdate(politico.id, {
+    onDealUpdate(deal.id, {
       deal_status: dealStatus,
       deal_valor: dealValor ? Number(dealValor) : null,
     });
     setPopoverOpen(false);
   };
 
+  const handleDelete = () => {
+    onDealDelete(deal.id);
+    setPopoverOpen(false);
+  };
+
+  if (!politico) return null;
+
   return (
-    <Draggable draggableId={politico.id} index={index}>
+    <Draggable draggableId={deal.id} index={index}>
       {(provided, snapshot) => (
         <div
           ref={provided.innerRef}
           {...provided.draggableProps}
           {...provided.dragHandleProps}
-          onClick={() => onCardClick(politico)}
+          onClick={() => onCardClick(deal)}
           className={`group relative cursor-pointer rounded-lg border border-border bg-card p-3 shadow-sm transition-all hover:shadow-md ${
             snapshot.isDragging ? "rotate-1 shadow-lg ring-2 ring-primary/30" : ""
           }`}
@@ -90,9 +97,14 @@ export default function KanbanCard({ politico, index, lastAtendimentoDate, onCar
                       className="h-8 text-xs"
                     />
                   </div>
-                  <Button size="sm" className="w-full h-8 text-xs" onClick={handleSave}>
-                    Salvar
-                  </Button>
+                  <div className="flex gap-2">
+                    <Button size="sm" className="flex-1 h-8 text-xs" onClick={handleSave}>
+                      Salvar
+                    </Button>
+                    <Button size="sm" variant="destructive" className="h-8 w-8 p-0" onClick={handleDelete}>
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
                 </div>
               </PopoverContent>
             </Popover>
@@ -118,9 +130,9 @@ export default function KanbanCard({ politico, index, lastAtendimentoDate, onCar
           </div>
 
           {/* Deal value */}
-          {politico.deal_valor ? (
+          {deal.deal_valor ? (
             <p className="mb-2 text-sm font-bold text-primary">
-              {formatCurrency(politico.deal_valor)}
+              {formatCurrency(deal.deal_valor)}
             </p>
           ) : null}
 

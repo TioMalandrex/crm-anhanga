@@ -58,14 +58,12 @@ export default function Camaras() {
               Importar Excel
             </Button>
           )}
-          {isAdmin && (
-            <Button asChild>
-              <Link to="/camaras/novo">
-                <Plus className="h-4 w-4 mr-1" />
-                Nova Câmara
-              </Link>
-            </Button>
-          )}
+          <Button asChild>
+            <Link to="/camaras/novo">
+              <Plus className="h-4 w-4 mr-1" />
+              Nova Câmara
+            </Link>
+          </Button>
         </div>
       </div>
 
@@ -112,7 +110,7 @@ export default function Camaras() {
           <p className="mt-1 text-sm text-muted-foreground">
             {camaras.length === 0 ? "Comece cadastrando a primeira câmara." : "Tente ajustar os filtros."}
           </p>
-          {camaras.length === 0 && isAdmin && (
+          {camaras.length === 0 && (
             <Button asChild className="mt-4">
               <Link to="/camaras/novo">
                 <Plus className="h-4 w-4 mr-1" />

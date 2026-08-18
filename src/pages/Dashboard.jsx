@@ -17,6 +17,7 @@ const COLORS = ['#16a34a', '#ea580c', '#dc2626', '#9ca3af'];
 export default function Dashboard() {
   const [politicos, setPoliticos] = useState([]);
   const [atendimentos, setAtendimentos] = useState([]);
+  const [deals, setDeals] = useState([]);
   const [loading, setLoading] = useState(true);
   const [politicoMap, setPoliticoMap] = useState({});
 
@@ -29,10 +30,14 @@ export default function Dashboard() {
     const atendimentosPromise = isAdmin
       ? base44.entities.Atendimento.list("-data", 500)
       : base44.entities.Atendimento.filter({ colaborador_id: colaboradorId }, "-data", 500);
-    Promise.all([politicosPromise, atendimentosPromise])
-      .then(([p, a]) => {
+    const dealsPromise = isAdmin
+      ? base44.entities.Deal.list("-created_date", 500)
+      : base44.entities.Deal.filter({ colaborador_id: colaboradorId }, "-created_date", 500);
+    Promise.all([politicosPromise, atendimentosPromise, dealsPromise])
+      .then(([p, a, d]) => {
         setPoliticos(p);
         setAtendimentos(a);
+        setDeals(d);
         setPoliticoMap(Object.fromEntries(p.map((x) => [x.id, x.nome])));
       })
       .finally(() => setLoading(false));
@@ -189,7 +194,7 @@ export default function Dashboard() {
       </div>
         </TabsContent>
         <TabsContent value="comercial" className="mt-6">
-          <ComercialTab politicos={politicos} atendimentos={atendimentos} />
+          <ComercialTab politicos={politicos} atendimentos={atendimentos} deals={deals} />
         </TabsContent>
       </Tabs>
     </div>
