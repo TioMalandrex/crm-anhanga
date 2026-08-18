@@ -11,7 +11,7 @@ import AtendimentoList from "@/components/atendimentos/AtendimentoList";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import ComercialTab from "@/components/dashboard/ComercialTab";
 
-const COLORS = ["hsl(var(--chart-1))", "hsl(var(--chart-2))", "hsl(var(--chart-3))", "hsl(var(--chart-4))", "hsl(var(--chart-5))"];
+const COLORS = ['#16a34a', '#ea580c', '#dc2626', '#9ca3af'];
 
 export default function Dashboard() {
   const [politicos, setPoliticos] = useState([]);

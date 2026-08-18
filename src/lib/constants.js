@@ -45,29 +45,29 @@ export const ESTADOS = [
 ];
 
 export const NIVEIS_INTERESSE = [
-  { value: "alto", label: "Alto", color: "primary", badgeClass: "bg-primary/10 text-primary border-primary/20" },
-  { value: "medio", label: "Médio", color: "muted", badgeClass: "bg-muted-foreground/15 text-muted-foreground border-muted-foreground/20" },
-  { value: "baixo", label: "Baixo", color: "dark", badgeClass: "bg-foreground/10 text-foreground/60 border-foreground/20" },
-  { value: "nao_respondeu", label: "Não respondeu", color: "neutral", badgeClass: "bg-muted text-muted-foreground border-border" },
+  { value: "alto", label: "Alto", color: "green", badgeClass: "bg-green-100 text-green-700 border-green-200" },
+  { value: "medio", label: "Médio", color: "orange", badgeClass: "bg-orange-100 text-orange-700 border-orange-200" },
+  { value: "baixo", label: "Baixo", color: "red", badgeClass: "bg-red-100 text-red-700 border-red-200" },
+  { value: "nao_respondeu", label: "Não respondeu", color: "gray", badgeClass: "bg-gray-100 text-gray-500 border-gray-200" },
 ];
 
 export const STATUS_POLITICO = [
-  { value: "ativo", label: "Ativo", badgeClass: "bg-primary/10 text-primary border-primary/20" },
-  { value: "inativo", label: "Inativo", badgeClass: "bg-muted-foreground/15 text-muted-foreground border-muted-foreground/20" },
+  { value: "ativo", label: "Ativo", badgeClass: "bg-green-100 text-green-700 border-green-200" },
+  { value: "inativo", label: "Inativo", badgeClass: "bg-gray-100 text-gray-500 border-gray-200" },
 ];
 
 export const ETAPAS_FUNIL = [
-  { value: "prospeccao", label: "Prospecção", color: "#83817E" },
-  { value: "contato_feito", label: "Contato Feito", color: "#D92323" },
-  { value: "demonstracao", label: "Demonstração", color: "#1C1F24" },
-  { value: "proposta_enviada", label: "Proposta Enviada", color: "rgba(217, 35, 35, 0.5)" },
-  { value: "cliente", label: "Cliente", color: "#D92323" },
+  { value: "prospeccao", label: "Prospecção", color: "#94a3b8", badgeClass: "bg-slate-100 text-slate-500 border-slate-200" },
+  { value: "contato_feito", label: "Contato Feito", color: "#60a5fa", badgeClass: "bg-blue-100 text-blue-600 border-blue-200" },
+  { value: "demonstracao", label: "Demonstração", color: "#3b82f6", badgeClass: "bg-blue-300 text-blue-800 border-blue-300" },
+  { value: "proposta_enviada", label: "Proposta Enviada", color: "#2563eb", badgeClass: "bg-blue-500 text-white border-blue-600" },
+  { value: "cliente", label: "Cliente", color: "#1e3a8a", badgeClass: "bg-blue-800 text-white border-blue-900" },
 ];
 
 export const DEAL_STATUS = [
-  { value: "nova", label: "Nova", badgeClass: "bg-muted text-muted-foreground border-border" },
-  { value: "em_andamento", label: "Em andamento", badgeClass: "bg-primary/10 text-primary border-primary/20" },
-  { value: "perdida", label: "Perdida", badgeClass: "bg-foreground/10 text-foreground/60 border-foreground/20" },
+  { value: "nova", label: "Nova", badgeClass: "bg-gray-100 text-gray-500 border-gray-200" },
+  { value: "em_andamento", label: "Em andamento", badgeClass: "bg-blue-200 text-blue-800 border-blue-300" },
+  { value: "perdida", label: "Perdida", badgeClass: "bg-red-100 text-red-700 border-red-200" },
 ];
 
 export const TIPOS_ATENDIMENTO = [
@@ -81,9 +81,9 @@ export const TIPOS_ATENDIMENTO = [
 ];
 
 export const STATUS_ATENDIMENTO = [
-  { value: "agendado", label: "Agendado", badgeClass: "bg-primary/10 text-primary border-primary/20" },
-  { value: "realizado", label: "Realizado", badgeClass: "bg-foreground/10 text-foreground/60 border-foreground/20" },
-  { value: "cancelado", label: "Cancelado", badgeClass: "bg-muted-foreground/15 text-muted-foreground border-muted-foreground/20" },
+  { value: "agendado", label: "Agendado", badgeClass: "bg-blue-100 text-blue-700 border-blue-200" },
+  { value: "realizado", label: "Realizado", badgeClass: "bg-green-100 text-green-700 border-green-200" },
+  { value: "cancelado", label: "Cancelado", badgeClass: "bg-red-100 text-red-700 border-red-200" },
 ];
 
 export const getLabel = (options, value) => options.find((o) => o.value === value)?.label || value || "—";
