@@ -21,9 +21,9 @@ export default function Kanban() {
   const { isAdmin, colaboradorId } = useUserDataScope();
 
   useEffect(() => {
-    const politicosPromise = isAdmin
-      ? base44.entities.Politico.list("-created_date", 500)
-      : base44.entities.Politico.filter({ colaborador_id: colaboradorId }, "-created_date", 500);
+    // Políticos são base compartilhada (leitura para todos) — sempre carrega todos
+    const politicosPromise = base44.entities.Politico.list("-created_date", 500);
+    // Atendimentos são dados operacionais — filtrados por colaborador para usuários comuns
     const atendimentosPromise = isAdmin
       ? base44.entities.Atendimento.list("-data", 500)
       : base44.entities.Atendimento.filter({ colaborador_id: colaboradorId }, "-data", 500);
@@ -66,6 +66,7 @@ export default function Kanban() {
   const onDragEnd = (result) => {
     const { source, destination, draggableId } = result;
     if (!destination) return;
+    if (!isAdmin) return; // usuários comuns não podem editar a base compartilhada
     if (source.droppableId === destination.droppableId && source.index === destination.index) return;
 
     const politico = politicos.find((p) => p.id === draggableId);
@@ -94,6 +95,7 @@ export default function Kanban() {
   };
 
   const handleDealUpdate = (politicoId, data) => {
+    if (!isAdmin) return; // usuários comuns não podem editar a base compartilhada
     setPoliticos((prev) =>
       prev.map((p) => (p.id === politicoId ? { ...p, ...data } : p))
     );

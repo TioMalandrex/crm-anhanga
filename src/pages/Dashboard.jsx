@@ -23,9 +23,9 @@ export default function Dashboard() {
   const { isAdmin, colaboradorId } = useUserDataScope();
 
   useEffect(() => {
-    const politicosPromise = isAdmin
-      ? base44.entities.Politico.list("-created_date", 500)
-      : base44.entities.Politico.filter({ colaborador_id: colaboradorId }, "-created_date", 500);
+    // Políticos são base compartilhada (leitura para todos) — sempre carrega todos
+    const politicosPromise = base44.entities.Politico.list("-created_date", 500);
+    // Atendimentos são dados operacionais — filtrados por colaborador para usuários comuns
     const atendimentosPromise = isAdmin
       ? base44.entities.Atendimento.list("-data", 500)
       : base44.entities.Atendimento.filter({ colaborador_id: colaboradorId }, "-data", 500);
