@@ -5,6 +5,7 @@ import { ETAPAS_FUNIL } from "@/lib/constants";
 import { useToast } from "@/components/ui/use-toast";
 import KanbanCard from "@/components/kanban/KanbanCard";
 import KanbanDrawer from "@/components/kanban/KanbanDrawer";
+import { useUserDataScope } from "@/lib/useUserDataScope";
 
 const formatCurrency = (v) =>
   new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(v || 0);
@@ -17,11 +18,16 @@ export default function Kanban() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const { toast } = useToast();
 
+  const { isAdmin, colaboradorId } = useUserDataScope();
+
   useEffect(() => {
-    Promise.all([
-      base44.entities.Politico.list("-created_date", 500),
-      base44.entities.Atendimento.list("-data", 500),
-    ])
+    const politicosPromise = isAdmin
+      ? base44.entities.Politico.list("-created_date", 500)
+      : base44.entities.Politico.filter({ colaborador_id: colaboradorId }, "-created_date", 500);
+    const atendimentosPromise = isAdmin
+      ? base44.entities.Atendimento.list("-data", 500)
+      : base44.entities.Atendimento.filter({ colaborador_id: colaboradorId }, "-data", 500);
+    Promise.all([politicosPromise, atendimentosPromise])
       .then(([p, a]) => {
         setPoliticos(p);
         setAtendimentos(a);
@@ -30,7 +36,7 @@ export default function Kanban() {
         toast({ title: "Erro ao carregar dados do Kanban", variant: "destructive" });
       })
       .finally(() => setLoading(false));
-  }, []);
+  }, [isAdmin, colaboradorId]);
 
   // Group atendimentos by politico_id (already sorted by date desc from API)
   const atendimentosByPolitico = useMemo(() => {

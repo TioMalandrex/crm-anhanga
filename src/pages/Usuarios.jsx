@@ -96,6 +96,9 @@ export default function Usuarios() {
                         {u.role === 'admin' && (
                           <Badge variant="outline" className="bg-primary/5"><Shield className="h-3 w-3 mr-1" />Admin</Badge>
                         )}
+                        {u.role === 'gestor' && (
+                          <Badge variant="outline" className="bg-primary/5"><Shield className="h-3 w-3 mr-1" />Gestor</Badge>
+                        )}
                         {isSelf && <Badge variant="outline" className="text-muted-foreground">Você</Badge>}
                       </div>
                       <p className="text-xs text-muted-foreground">@{u.nome_usuario}{u.email ? ` • ${u.email}` : ''}</p>
@@ -125,6 +128,7 @@ export default function Usuarios() {
                         <SelectTrigger className="h-8 w-32"><SelectValue /></SelectTrigger>
                         <SelectContent>
                           <SelectItem value="user">Usuário</SelectItem>
+                          <SelectItem value="gestor">Gestor</SelectItem>
                           <SelectItem value="admin">Admin</SelectItem>
                         </SelectContent>
                       </Select>

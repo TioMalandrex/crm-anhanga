@@ -54,6 +54,10 @@
       ],
       "title": "Status",
       "default": "realizado"
+    },
+    "colaborador_id": {
+      "type": "string",
+      "title": "Colaborador Respons\u00e1vel"
     }
   },
   "required": [

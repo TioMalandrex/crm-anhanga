@@ -6,6 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { base44 } from "@/api/base44Client";
 import { TIPOS_ATENDIMENTO, STATUS_ATENDIMENTO } from "@/lib/constants";
+import { useUserDataScope } from "@/lib/useUserDataScope";
 
 const toDatetimeLocal = (iso) => {
   if (!iso) return new Date().toISOString().slice(0, 16);
@@ -19,6 +20,7 @@ const toISO = (localStr) => {
 };
 
 export default function AtendimentoForm({ politicoId, initialData, onSubmit, isSubmitting = false, onCancel }) {
+  const { isAdmin, colaboradorId, crmUser } = useUserDataScope();
   const [form, setForm] = useState({
     tipo: "reuniao",
     status: "realizado",
@@ -31,19 +33,22 @@ export default function AtendimentoForm({ politicoId, initialData, onSubmit, isS
 
   useEffect(() => {
     if (!politicoId) {
-      base44.entities.Politico.list("nome", 500)
+      const promise = isAdmin
+        ? base44.entities.Politico.list("nome", 500)
+        : base44.entities.Politico.filter({ colaborador_id: colaboradorId }, "nome", 500);
+      promise
         .then(setPoliticos)
         .catch(() => {})
         .finally(() => setLoadingPoliticos(false));
     }
-  }, [politicoId]);
+  }, [politicoId, isAdmin, colaboradorId]);
 
   const setField = (field, value) => setForm((prev) => ({ ...prev, [field]: value }));
 
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!form.politico_id || !form.assunto.trim()) return;
-    onSubmit({ ...form, data: toISO(form.data) });
+    onSubmit({ ...form, data: toISO(form.data), colaborador_id: form.colaborador_id || crmUser?.id });
   };
 
   return (

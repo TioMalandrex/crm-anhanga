@@ -7,6 +7,7 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pi
 import { base44 } from "@/api/base44Client";
 import { REGIOES, NIVEIS_INTERESSE } from "@/lib/constants";
 import { calcularStatusPolitico } from "@/lib/politicoUtils";
+import { useUserDataScope } from "@/lib/useUserDataScope";
 import AtendimentoList from "@/components/atendimentos/AtendimentoList";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import ComercialTab from "@/components/dashboard/ComercialTab";
@@ -19,18 +20,23 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [politicoMap, setPoliticoMap] = useState({});
 
+  const { isAdmin, colaboradorId } = useUserDataScope();
+
   useEffect(() => {
-    Promise.all([
-      base44.entities.Politico.list("-created_date", 500),
-      base44.entities.Atendimento.list("-data", 500),
-    ])
+    const politicosPromise = isAdmin
+      ? base44.entities.Politico.list("-created_date", 500)
+      : base44.entities.Politico.filter({ colaborador_id: colaboradorId }, "-created_date", 500);
+    const atendimentosPromise = isAdmin
+      ? base44.entities.Atendimento.list("-data", 500)
+      : base44.entities.Atendimento.filter({ colaborador_id: colaboradorId }, "-data", 500);
+    Promise.all([politicosPromise, atendimentosPromise])
       .then(([p, a]) => {
         setPoliticos(p);
         setAtendimentos(a);
         setPoliticoMap(Object.fromEntries(p.map((x) => [x.id, x.nome])));
       })
       .finally(() => setLoading(false));
-  }, []);
+  }, [isAdmin, colaboradorId]);
 
   if (loading) {
     return (

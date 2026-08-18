@@ -27,6 +27,7 @@
       "type": "string",
       "enum": [
         "admin",
+        "gestor",
         "user"
       ],
       "title": "Papel",

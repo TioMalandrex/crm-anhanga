@@ -12,6 +12,7 @@ import { CARGOS, NIVEIS_INTERESSE, STATUS_POLITICO, getLabel } from "@/lib/const
 import { calcularStatusPolitico } from "@/lib/politicoUtils";
 import AtendimentoList from "@/components/atendimentos/AtendimentoList";
 import AtendimentoForm from "@/components/atendimentos/AtendimentoForm";
+import { useUserDataScope } from "@/lib/useUserDataScope";
 
 function InfoRow({ icon: Icon, label, value }) {
   if (!value) return null;
@@ -43,14 +44,24 @@ export default function PoliticoDetalhe() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
+  const { isAdmin, colaboradorId } = useUserDataScope();
+
   const loadData = () => {
+    const atendimentosQuery = isAdmin
+      ? { politico_id: id }
+      : { politico_id: id, colaborador_id: colaboradorId };
     Promise.all([
       base44.entities.Politico.get(id),
-      base44.entities.Atendimento.filter({ politico_id: id }, "-data", 50),
+      base44.entities.Atendimento.filter(atendimentosQuery, "-data", 50),
     ])
       .then(([p, a]) => {
-        setPolitico(p);
-        setAtendimentos(a);
+        if (!isAdmin && p.colaborador_id !== colaboradorId) {
+          setPolitico(null);
+          setAtendimentos([]);
+        } else {
+          setPolitico(p);
+          setAtendimentos(a);
+        }
       })
       .finally(() => setLoading(false));
   };

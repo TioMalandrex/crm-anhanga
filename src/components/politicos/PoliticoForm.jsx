@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { CARGOS, PARTIDOS, ESTADOS, NIVEIS_INTERESSE, STATUS_POLITICO, getCamaraByCargo } from "@/lib/constants";
 import { calcularStatusPolitico } from "@/lib/politicoUtils";
+import { useCrmAuth } from "@/lib/CrmAuthContext";
 
 const emptyForm = {
   nome: "", cargo: "vereador", partido: "", camara: "", cidade: "", estado: "",
@@ -16,6 +17,7 @@ const emptyForm = {
 };
 
 export default function PoliticoForm({ initialData, onSubmit, isSubmitting = false, onCancel }) {
+  const { crmUser } = useCrmAuth();
   const [form, setForm] = useState({ ...emptyForm, ...initialData });
 
   const setField = (field, value) => setForm((prev) => ({ ...prev, [field]: value }));
@@ -32,7 +34,7 @@ export default function PoliticoForm({ initialData, onSubmit, isSubmitting = fal
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!form.nome.trim()) return;
-    onSubmit(form);
+    onSubmit({ ...form, colaborador_id: form.colaborador_id || crmUser?.id });
   };
 
   return (

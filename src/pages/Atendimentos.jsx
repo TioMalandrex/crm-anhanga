@@ -13,6 +13,7 @@ import { TIPOS_ATENDIMENTO, STATUS_ATENDIMENTO } from "@/lib/constants";
 import { gerarRelatorioAtendimentosPDF } from "@/lib/relatorioAtendimentos";
 import AtendimentoList from "@/components/atendimentos/AtendimentoList";
 import AtendimentoForm from "@/components/atendimentos/AtendimentoForm";
+import { useUserDataScope } from "@/lib/useUserDataScope";
 
 export default function Atendimentos() {
   const [atendimentos, setAtendimentos] = useState([]);
@@ -37,11 +38,16 @@ export default function Atendimentos() {
     }
   };
 
+  const { isAdmin, colaboradorId } = useUserDataScope();
+
   const loadData = () => {
-    Promise.all([
-      base44.entities.Atendimento.list("-data", 500),
-      base44.entities.Politico.list("nome", 500),
-    ])
+    const atendimentosPromise = isAdmin
+      ? base44.entities.Atendimento.list("-data", 500)
+      : base44.entities.Atendimento.filter({ colaborador_id: colaboradorId }, "-data", 500);
+    const politicosPromise = isAdmin
+      ? base44.entities.Politico.list("nome", 500)
+      : base44.entities.Politico.filter({ colaborador_id: colaboradorId }, "nome", 500);
+    Promise.all([atendimentosPromise, politicosPromise])
       .then(([a, p]) => {
         setAtendimentos(a);
         setPoliticos(p);
