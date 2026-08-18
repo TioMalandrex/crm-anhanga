@@ -57,11 +57,11 @@ export const STATUS_POLITICO = [
 ];
 
 export const ETAPAS_FUNIL = [
-  { value: "prospeccao", label: "Prospecção", color: "#94a3b8", badgeClass: "bg-slate-100 text-slate-500 border-slate-200" },
-  { value: "contato_feito", label: "Contato Feito", color: "#60a5fa", badgeClass: "bg-blue-100 text-blue-600 border-blue-200" },
-  { value: "demonstracao", label: "Demonstração", color: "#3b82f6", badgeClass: "bg-blue-300 text-blue-800 border-blue-300" },
-  { value: "proposta_enviada", label: "Proposta Enviada", color: "#2563eb", badgeClass: "bg-blue-500 text-white border-blue-600" },
-  { value: "cliente", label: "Cliente", color: "#1e3a8a", badgeClass: "bg-blue-800 text-white border-blue-900" },
+  { value: "prospeccao", label: "Prospecção", color: "#94a3b8", badgeClass: "bg-slate-100 text-slate-600 border-slate-200" },
+  { value: "contato_feito", label: "Contato Feito", color: "#eab308", badgeClass: "bg-yellow-100 text-yellow-700 border-yellow-200" },
+  { value: "demonstracao", label: "Demonstração", color: "#f97316", badgeClass: "bg-orange-100 text-orange-700 border-orange-200" },
+  { value: "proposta_enviada", label: "Proposta Enviada", color: "#ef4444", badgeClass: "bg-red-100 text-red-700 border-red-200" },
+  { value: "cliente", label: "Cliente", color: "#16a34a", badgeClass: "bg-green-100 text-green-700 border-green-200" },
 ];
 
 export const DEAL_STATUS = [
