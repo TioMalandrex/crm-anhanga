@@ -2,7 +2,8 @@ import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { useToast } from "@/components/ui/use-toast";
-import { FileSpreadsheet, Download, Upload, Users, Building2, FileDown } from "lucide-react";
+import { FileSpreadsheet, Download, Upload, Users, Building2, FileDown, Database } from "lucide-react";
+import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { generateTemplate, exportToExcel } from "@/lib/excelUtils";
 import { useUserDataScope } from "@/lib/useUserDataScope";
@@ -116,6 +117,30 @@ export default function ImportacaoExportacao() {
           );
         })}
       </div>
+
+      {isAdmin && (
+        <Card className="mt-6 border-dashed">
+          <CardContent className="pt-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h3 className="font-semibold flex items-center gap-2">
+                  <Database className="h-5 w-5 text-primary" />
+                  Seed de Dados — Sul de SC
+                </h3>
+                <p className="text-sm text-muted-foreground mt-1">
+                  Popula o banco com 33 câmaras municipais e seus membros de mesa diretora.
+                </p>
+              </div>
+              <Button asChild>
+                <Link to="/seed">
+                  <Database className="h-4 w-4 mr-2" />
+                  Ir para Seed
+                </Link>
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {!isAdmin && (
         <p className="mt-6 text-center text-sm text-muted-foreground">
