@@ -24,8 +24,8 @@ export default function Seed() {
     try {
       // 1. Carregar câmaras e políticos existentes para evitar duplicatas
       setProgress({ current: 0, total: seedCamaras.length, label: "Carregando dados existentes..." });
-      const existingCamaras = await base44.entities.Camara.list({ limit: 2000 });
-      const existingPoliticos = await base44.entities.Politico.list({ limit: 5000 });
+      const existingCamaras = await base44.entities.Camara.list("-created_date", 2000);
+      const existingPoliticos = await base44.entities.Politico.list("-created_date", 5000);
       const camaraNomes = new Set(existingCamaras.map((c) => c.nome));
       const politicoNomes = new Set(existingPoliticos.map((p) => p.nome));
 

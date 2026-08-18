@@ -25,7 +25,7 @@ export default function ImportacaoExportacao() {
     setExporting(entityType);
     try {
       const entityName = entityType === "camara" ? "Camara" : "Politico";
-      const records = await base44.entities[entityName].list({ limit: 2000 });
+      const records = await base44.entities[entityName].list("-created_date", 2000);
       exportToExcel(entityType, records);
       toast({
         title: "Exportação concluída",
