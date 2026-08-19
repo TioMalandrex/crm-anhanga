@@ -20,7 +20,6 @@ import CrmLogin from './pages/CrmLogin';
 import CrmRegistro from './pages/CrmRegistro';
 import Usuarios from './pages/Usuarios';
 import ImportacaoExportacao from './pages/ImportacaoExportacao';
-import Seed from './pages/Seed';
 import { CrmAuthProvider, useCrmAuth } from '@/lib/CrmAuthContext';
 
 const AuthenticatedApp = () => {
@@ -86,7 +85,6 @@ const AuthenticatedApp = () => {
         <Route path="/camaras/:id/editar" element={<CamaraEditar />} />
         <Route path="/usuarios" element={<Usuarios />} />
         <Route path="/importacao" element={<ImportacaoExportacao />} />
-        <Route path="/seed" element={<Seed />} />
       </Route>
       <Route path="*" element={<PageNotFound />} />
     </Routes>
