@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Outlet, NavLink, Link } from "react-router-dom";
-import { Zap, LayoutDashboard, Users, CalendarCheck, Building2, Shield, LogOut, Menu, X, KanbanSquare, FileSpreadsheet } from "lucide-react";
+import { Zap, LayoutDashboard, Users, CalendarCheck, Building2, Shield, LogOut, Menu, X, KanbanSquare, FileSpreadsheet, Database } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useCrmAuth } from "@/lib/CrmAuthContext";
 
@@ -67,6 +67,21 @@ export default function Layout() {
             >
               <Shield className="h-4.5 w-4.5" style={{ width: 18, height: 18 }} />
               Usuários
+            </NavLink>
+            <NavLink
+              to="/atualizar-base"
+              onClick={closeMenu}
+              className={({ isActive }) =>
+                cn(
+                  "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
+                  isActive
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                )
+              }
+            >
+              <Database className="h-4.5 w-4.5" style={{ width: 18, height: 18 }} />
+              Atualizar Base
             </NavLink>
           </>
         )}
