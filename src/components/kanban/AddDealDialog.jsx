@@ -4,12 +4,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ETAPAS_FUNIL, DEAL_STATUS } from "@/lib/constants";
+import { ETAPAS_FUNIL } from "@/lib/constants";
 
-export default function AddDealDialog({ open, onOpenChange, politicos, existingDealPoliticoIds, onAdd }) {
+export default function AddDealDialog({ open, onOpenChange, politicos, existingDealPoliticoIds, onAdd, dealStatuses }) {
   const [politicoId, setPoliticoId] = useState("");
   const [etapa, setEtapa] = useState("prospeccao");
-  const [status, setStatus] = useState("nova");
+  const [status, setStatus] = useState("");
   const [valor, setValor] = useState("");
 
   const available = useMemo(
@@ -17,17 +17,23 @@ export default function AddDealDialog({ open, onOpenChange, politicos, existingD
     [politicos, existingDealPoliticoIds]
   );
 
+  React.useEffect(() => {
+    if (open && dealStatuses?.length > 0 && !status) {
+      setStatus(dealStatuses[0].nome);
+    }
+  }, [open, dealStatuses]);
+
   const handleSubmit = () => {
     if (!politicoId) return;
     onAdd({
       politico_id: politicoId,
       etapa_funil: etapa,
-      deal_status: status,
+      deal_status: status || dealStatuses?.[0]?.nome || "nova",
       deal_valor: valor ? Number(valor) : null,
     });
     setPoliticoId("");
     setEtapa("prospeccao");
-    setStatus("nova");
+    setStatus(dealStatuses?.[0]?.nome || "");
     setValor("");
     onOpenChange(false);
   };
@@ -71,7 +77,14 @@ export default function AddDealDialog({ open, onOpenChange, politicos, existingD
               <Select value={status} onValueChange={setStatus}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  {DEAL_STATUS.map((s) => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
+                  {(dealStatuses || []).map((s) => (
+                    <SelectItem key={s.id} value={s.nome}>
+                      <span className="flex items-center gap-2">
+                        <span className="h-2 w-2 rounded-full" style={{ backgroundColor: s.cor }} />
+                        {s.nome}
+                      </span>
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>

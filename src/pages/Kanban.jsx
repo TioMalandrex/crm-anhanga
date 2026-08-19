@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { DragDropContext, Droppable } from "@hello-pangea/dnd";
 import { base44 } from "@/api/base44Client";
 import { ETAPAS_FUNIL } from "@/lib/constants";
@@ -6,10 +6,11 @@ import { useToast } from "@/components/ui/use-toast";
 import KanbanCard from "@/components/kanban/KanbanCard";
 import KanbanDrawer from "@/components/kanban/KanbanDrawer";
 import AddDealDialog from "@/components/kanban/AddDealDialog";
+import StatusManagerDialog from "@/components/kanban/StatusManagerDialog";
 import { useUserDataScope } from "@/lib/useUserDataScope";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus } from "lucide-react";
+import { Plus, Settings2 } from "lucide-react";
 
 const formatCurrency = (v) =>
   new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(v || 0);
@@ -24,8 +25,20 @@ export default function Kanban() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [colaboradorFilter, setColaboradorFilter] = useState("all");
+  const [dealStatuses, setDealStatuses] = useState([]);
+  const [statusManagerOpen, setStatusManagerOpen] = useState(false);
   const { toast } = useToast();
   const { isAdmin, colaboradorId } = useUserDataScope();
+
+  const loadDealStatuses = useCallback(() => {
+    base44.entities.DealStatus.list("ordem", 100)
+      .then((data) => setDealStatuses(data))
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    loadDealStatuses();
+  }, [loadDealStatuses]);
 
   useEffect(() => {
     const politicosPromise = base44.entities.Politico.list("-created_date", 500);
@@ -155,6 +168,8 @@ export default function Kanban() {
     toast({ title: "Político adicionado ao seu Kanban!" });
   };
 
+  const defaultStatusName = dealStatuses[0]?.nome || "nova";
+
   if (loading) {
     return (
       <div className="flex h-screen items-center justify-center bg-background">
@@ -187,6 +202,12 @@ export default function Kanban() {
                   ))}
                 </SelectContent>
               </Select>
+            )}
+            {isAdmin && (
+              <Button variant="outline" onClick={() => setStatusManagerOpen(true)}>
+                <Settings2 className="h-4 w-4 mr-1" />
+                Gerenciar Status
+              </Button>
             )}
             <Button onClick={() => setAddOpen(true)}>
               <Plus className="h-4 w-4 mr-1" />
@@ -239,6 +260,7 @@ export default function Kanban() {
                             onCardClick={handleCardClick}
                             onDealUpdate={handleDealUpdate}
                             onDealDelete={handleDealDelete}
+                            dealStatuses={dealStatuses}
                           />
                         ))}
                         {provided.placeholder}
@@ -271,6 +293,13 @@ export default function Kanban() {
         politicos={politicos}
         existingDealPoliticoIds={deals.map((d) => d.politico_id)}
         onAdd={handleAddDeal}
+        dealStatuses={dealStatuses}
+      />
+
+      <StatusManagerDialog
+        open={statusManagerOpen}
+        onOpenChange={setStatusManagerOpen}
+        onStatusesChanged={loadDealStatuses}
       />
     </div>
   );

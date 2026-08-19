@@ -5,7 +5,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { DEAL_STATUS, NIVEIS_INTERESSE, getLabel, CARGOS } from "@/lib/constants";
+import { NIVEIS_INTERESSE, getLabel, CARGOS } from "@/lib/constants";
 
 const formatCurrency = (v) =>
   new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(v || 0);
@@ -13,12 +13,20 @@ const formatCurrency = (v) =>
 const formatDate = (iso) =>
   iso ? new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) : "—";
 
-export default function KanbanCard({ deal, politico, index, lastAtendimentoDate, onCardClick, onDealUpdate, onDealDelete }) {
-  const [dealStatus, setDealStatus] = useState(deal.deal_status || "nova");
+function hexToRgba(hex, alpha = 0.15) {
+  if (!hex || !hex.startsWith("#")) return `rgba(148, 163, 184, ${alpha})`;
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+export default function KanbanCard({ deal, politico, index, lastAtendimentoDate, onCardClick, onDealUpdate, onDealDelete, dealStatuses }) {
+  const [dealStatus, setDealStatus] = useState(deal.deal_status || "");
   const [dealValor, setDealValor] = useState(deal.deal_valor || "");
   const [popoverOpen, setPopoverOpen] = useState(false);
 
-  const dealBadge = DEAL_STATUS.find((d) => d.value === (deal.deal_status || "nova")) || DEAL_STATUS[0];
+  const currentStatus = dealStatuses?.find((s) => s.nome === deal.deal_status) || dealStatuses?.[0];
   const interesseBadge = NIVEIS_INTERESSE.find((n) => n.value === politico?.nivel_interesse) || NIVEIS_INTERESSE[3];
   const cargoLabel = getLabel(CARGOS, politico?.cargo);
 
@@ -52,9 +60,14 @@ export default function KanbanCard({ deal, politico, index, lastAtendimentoDate,
           {/* Top row: deal status + menu */}
           <div className="mb-2 flex items-center justify-between">
             <span
-              className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold ${dealBadge.badgeClass}`}
+              className="inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold"
+              style={{
+                backgroundColor: hexToRgba(currentStatus?.cor, 0.15),
+                color: currentStatus?.cor || "#94a3b8",
+                borderColor: hexToRgba(currentStatus?.cor, 0.3),
+              }}
             >
-              {dealBadge.label}
+              {currentStatus?.nome || "—"}
             </span>
             <Popover open={popoverOpen} onOpenChange={setPopoverOpen}>
               <PopoverTrigger asChild>
@@ -79,9 +92,12 @@ export default function KanbanCard({ deal, politico, index, lastAtendimentoDate,
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {DEAL_STATUS.map((s) => (
-                          <SelectItem key={s.value} value={s.value}>
-                            {s.label}
+                        {(dealStatuses || []).map((s) => (
+                          <SelectItem key={s.id} value={s.nome}>
+                            <span className="flex items-center gap-2">
+                              <span className="h-2 w-2 rounded-full" style={{ backgroundColor: s.cor }} />
+                              {s.nome}
+                            </span>
                           </SelectItem>
                         ))}
                       </SelectContent>

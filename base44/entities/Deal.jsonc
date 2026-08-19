@@ -24,11 +24,6 @@
     },
     "deal_status": {
       "type": "string",
-      "enum": [
-        "nova",
-        "em_andamento",
-        "perdida"
-      ],
       "title": "Status do Deal",
       "default": "nova"
     },

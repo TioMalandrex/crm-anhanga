@@ -1,0 +1,42 @@
+{
+  "name": "DealStatus",
+  "type": "object",
+  "properties": {
+    "nome": {
+      "type": "string",
+      "title": "Nome do Status"
+    },
+    "cor": {
+      "type": "string",
+      "title": "Cor (Hex)",
+      "default": "#94a3b8"
+    },
+    "ordem": {
+      "type": "number",
+      "title": "Ordem",
+      "default": 0
+    }
+  },
+  "required": [
+    "nome",
+    "cor"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
