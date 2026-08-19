@@ -1,0 +1,121 @@
+{
+  "name": "PopulateJob",
+  "type": "object",
+  "properties": {
+    "uf": {
+      "type": "string",
+      "title": "Estado (UF)"
+    },
+    "cidades": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "title": "Munic\u00edpios"
+    },
+    "indice": {
+      "type": "number",
+      "title": "\u00cdndice Atual",
+      "default": 0
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "running",
+        "processing",
+        "paused",
+        "done",
+        "error"
+      ],
+      "title": "Status",
+      "default": "running"
+    },
+    "batchSize": {
+      "type": "number",
+      "title": "Tamanho do Lote",
+      "default": 3
+    },
+    "colaborador_id": {
+      "type": "string",
+      "title": "Colaborador Respons\u00e1vel"
+    },
+    "camaras_created": {
+      "type": "number",
+      "title": "C\u00e2maras Criadas",
+      "default": 0
+    },
+    "camaras_updated": {
+      "type": "number",
+      "title": "C\u00e2maras Atualizadas",
+      "default": 0
+    },
+    "vereadores_created": {
+      "type": "number",
+      "title": "Vereadores Criados",
+      "default": 0
+    },
+    "vereadores_updated": {
+      "type": "number",
+      "title": "Vereadores Atualizados",
+      "default": 0
+    },
+    "errors": {
+      "type": "number",
+      "title": "Erros",
+      "default": 0
+    },
+    "resultados": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "cidade": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "camaraAction": {
+            "type": "string"
+          },
+          "vereadoresCreated": {
+            "type": "number"
+          },
+          "vereadoresUpdated": {
+            "type": "number"
+          },
+          "vereadoresTotal": {
+            "type": "number"
+          },
+          "error": {
+            "type": "string"
+          }
+        }
+      },
+      "title": "Resultados por Lote"
+    }
+  },
+  "required": [
+    "uf",
+    "cidades",
+    "colaborador_id"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
