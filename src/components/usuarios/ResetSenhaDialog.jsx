@@ -5,8 +5,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Loader2 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
+import { useCrmAuth } from '@/lib/CrmAuthContext';
 
 export default function ResetSenhaDialog({ user, onClose, onReset }) {
+  const { crmUser } = useCrmAuth();
   const [novaSenha, setNovaSenha] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -17,7 +19,7 @@ export default function ResetSenhaDialog({ user, onClose, onReset }) {
     if (novaSenha.length < 6) { setError('A senha deve ter no mínimo 6 caracteres'); return; }
     setLoading(true);
     try {
-      await base44.functions.invoke('crmAuth', { action: 'changePassword', id: user.id, nova_senha: novaSenha });
+      await base44.functions.invoke('crmAuth', { action: 'changePassword', id: user.id, nova_senha: novaSenha, requester_id: crmUser.id });
       setNovaSenha('');
       onReset();
     } catch (err) {

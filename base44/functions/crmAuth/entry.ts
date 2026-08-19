@@ -31,6 +31,21 @@ export default async function(req: Request): Promise<Response> {
       return safe;
     }
 
+    // Verifies the requester is an approved admin Colaborador
+    async function verifyAdmin(): Promise<Response | null> {
+      const requesterId = data.requester_id;
+      if (!requesterId) return Response.json({ error: 'Não autorizado' }, { status: 401 });
+      try {
+        const requester = await svc.entities.Colaborador.get(requesterId);
+        if (!requester || requester.role !== 'admin' || requester.status !== 'aprovado') {
+          return Response.json({ error: 'Acesso restrito a administradores' }, { status: 403 });
+        }
+      } catch {
+        return Response.json({ error: 'Não autorizado' }, { status: 401 });
+      }
+      return null;
+    }
+
     switch (action) {
       case 'bootstrap': {
         const existing = await svc.entities.Colaborador.list("-created_date", 1);
@@ -93,21 +108,29 @@ export default async function(req: Request): Promise<Response> {
       }
 
       case 'listUsers': {
+        const authErr = await verifyAdmin();
+        if (authErr) return authErr;
         const users = await svc.entities.Colaborador.list("nome_completo", 500);
         return Response.json({ users: (users || []).map(sanitize) });
       }
 
       case 'approveUser': {
+        const authErr = await verifyAdmin();
+        if (authErr) return authErr;
         await svc.entities.Colaborador.update(data.id, { status: 'aprovado' });
         return Response.json({ success: true });
       }
 
       case 'rejectUser': {
+        const authErr = await verifyAdmin();
+        if (authErr) return authErr;
         await svc.entities.Colaborador.update(data.id, { status: 'rejeitado' });
         return Response.json({ success: true });
       }
 
       case 'createUser': {
+        const authErr = await verifyAdmin();
+        if (authErr) return authErr;
         const { nome_usuario, senha, nome_completo, email, role } = data;
         if (!nome_usuario || !senha || !nome_completo) {
           return Response.json({ error: 'Nome de usuário, senha e nome completo são obrigatórios' }, { status: 400 });
@@ -126,11 +149,15 @@ export default async function(req: Request): Promise<Response> {
       }
 
       case 'updateRole': {
+        const authErr = await verifyAdmin();
+        if (authErr) return authErr;
         await svc.entities.Colaborador.update(data.id, { role: data.role });
         return Response.json({ success: true });
       }
 
       case 'changePassword': {
+        const authErr = await verifyAdmin();
+        if (authErr) return authErr;
         const { id, nova_senha } = data;
         if (!nova_senha) {
           return Response.json({ error: 'Nova senha é obrigatória' }, { status: 400 });
@@ -142,6 +169,8 @@ export default async function(req: Request): Promise<Response> {
       }
 
       case 'deleteUser': {
+        const authErr = await verifyAdmin();
+        if (authErr) return authErr;
         await svc.entities.Colaborador.delete(data.id);
         return Response.json({ success: true });
       }

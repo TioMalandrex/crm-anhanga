@@ -75,7 +75,7 @@ export default function PopulateData() {
     setLoadingCities(true);
     setUf(selectedUf);
     try {
-      const res = await base44.functions.invoke('populatePoliticos', { action: 'getCities', uf: selectedUf });
+      const res = await base44.functions.invoke('populatePoliticos', { action: 'getCities', uf: selectedUf, requester_id: crmUser.id });
       setCidades(res.data.cidades);
       toast({ title: 'Municípios carregados', description: `${res.data.total} municípios de ${selectedUf}` });
     } catch (e) {

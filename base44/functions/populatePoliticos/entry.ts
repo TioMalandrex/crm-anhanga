@@ -10,8 +10,25 @@ export default async function(req: Request): Promise<Response> {
     const data = await req.json();
     const { action } = data;
 
+    // Verifies the requester is an approved admin Colaborador
+    async function verifyAdmin(): Promise<Response | null> {
+      const requesterId = data.requester_id;
+      if (!requesterId) return Response.json({ error: 'Não autorizado' }, { status: 401 });
+      try {
+        const requester = await svc.entities.Colaborador.get(requesterId);
+        if (!requester || requester.role !== 'admin' || requester.status !== 'aprovado') {
+          return Response.json({ error: 'Acesso restrito a administradores' }, { status: 403 });
+        }
+      } catch {
+        return Response.json({ error: 'Não autorizado' }, { status: 401 });
+      }
+      return null;
+    }
+
     switch (action) {
       case 'getCities': {
+        const authErr = await verifyAdmin();
+        if (authErr) return authErr;
         const { uf } = data;
         const code = IBGE_UF[uf];
         if (!code) return Response.json({ error: 'UF inválido. Use SC, PR ou RS.' }, { status: 400 });
@@ -23,12 +40,9 @@ export default async function(req: Request): Promise<Response> {
       }
 
       case 'processBatch': {
-        const { uf, cidades, colaborador_id } = data;
-        if (!colaborador_id) return Response.json({ error: 'Não autorizado' }, { status: 401 });
-        const col = await svc.entities.Colaborador.get(colaborador_id);
-        if (!col || col.role !== 'admin' || col.status !== 'aprovado') {
-          return Response.json({ error: 'Acesso restrito a administradores' }, { status: 403 });
-        }
+        const authErr = await verifyAdmin();
+        if (authErr) return authErr;
+        const { uf, cidades } = data;
         if (!uf || !Array.isArray(cidades) || cidades.length === 0) {
           return Response.json({ error: 'Parâmetros inválidos' }, { status: 400 });
         }
