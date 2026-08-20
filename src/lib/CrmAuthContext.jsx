@@ -6,12 +6,17 @@ const SESSION_KEY = 'legis_crm_session';
 
 export const CrmAuthProvider = ({ children }) => {
   const [crmUser, setCrmUser] = useState(null);
+  const [crmToken, setCrmToken] = useState(null);
   const [isLoadingCrmAuth, setIsLoadingCrmAuth] = useState(true);
 
   useEffect(() => {
     try {
       const stored = localStorage.getItem(SESSION_KEY);
-      if (stored) setCrmUser(JSON.parse(stored));
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        setCrmUser(parsed.user || null);
+        setCrmToken(parsed.token || null);
+      }
     } catch {
       localStorage.removeItem(SESSION_KEY);
     }
@@ -20,19 +25,26 @@ export const CrmAuthProvider = ({ children }) => {
 
   const crmLogin = async (nome_usuario, senha) => {
     const res = await base44.functions.invoke('crmAuth', { action: 'login', nome_usuario, senha });
-    const user = res.data.user;
-    localStorage.setItem(SESSION_KEY, JSON.stringify(user));
+    const { user, token } = res.data;
+    localStorage.setItem(SESSION_KEY, JSON.stringify({ user, token }));
     setCrmUser(user);
+    setCrmToken(token);
     return user;
   };
 
   const crmLogout = () => {
     localStorage.removeItem(SESSION_KEY);
     setCrmUser(null);
+    setCrmToken(null);
+  };
+
+  // Wraps base44.functions.invoke with automatic JWT token injection
+  const crmInvoke = async (functionName, payload) => {
+    return base44.functions.invoke(functionName, { ...payload, _token: crmToken });
   };
 
   return (
-    <CrmAuthContext.Provider value={{ crmUser, isLoadingCrmAuth, crmLogin, crmLogout, isCrmAuthenticated: !!crmUser }}>
+    <CrmAuthContext.Provider value={{ crmUser, crmToken, isLoadingCrmAuth, crmLogin, crmLogout, crmInvoke, isCrmAuthenticated: !!crmUser }}>
       {children}
     </CrmAuthContext.Provider>
   );

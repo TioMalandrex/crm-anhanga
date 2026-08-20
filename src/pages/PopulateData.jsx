@@ -19,7 +19,7 @@ const ESTADOS = [
 ];
 
 export default function PopulateData() {
-  const { crmUser } = useCrmAuth();
+  const { crmUser, crmInvoke } = useCrmAuth();
   const { toast } = useToast();
   const [uf, setUf] = useState('SC');
   const [cidades, setCidades] = useState([]);
@@ -75,7 +75,7 @@ export default function PopulateData() {
     setLoadingCities(true);
     setUf(selectedUf);
     try {
-      const res = await base44.functions.invoke('populatePoliticos', { action: 'getCities', uf: selectedUf, requester_id: crmUser.id });
+      const res = await crmInvoke('populatePoliticos', { action: 'getCities', uf: selectedUf });
       setCidades(res.data.cidades);
       toast({ title: 'Municípios carregados', description: `${res.data.total} municípios de ${selectedUf}` });
     } catch (e) {
@@ -96,7 +96,7 @@ export default function PopulateData() {
       });
       setActiveJob(job);
       startPolling(job.id);
-      base44.functions.invoke('populatePoliticos', { action: 'processJobBatch' }).catch(() => {});
+      crmInvoke('populatePoliticos', { action: 'processJobBatch' }).catch(() => {});
       toast({ title: 'Processamento iniciado', description: 'Rodando em segundo plano no servidor' });
     } catch (e) {
       toast({ title: 'Erro ao iniciar', description: e.message, variant: 'destructive' });
@@ -120,7 +120,7 @@ export default function PopulateData() {
       await base44.entities.PopulateJob.update(activeJob.id, { status: 'running' });
       setActiveJob(prev => ({ ...prev, status: 'running' }));
       startPolling(activeJob.id);
-      base44.functions.invoke('populatePoliticos', { action: 'processJobBatch' }).catch(() => {});
+      crmInvoke('populatePoliticos', { action: 'processJobBatch' }).catch(() => {});
       toast({ title: 'Processamento retomado' });
     } catch (e) {
       toast({ title: 'Erro ao retomar', description: e.message, variant: 'destructive' });

@@ -5,13 +5,12 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Loader2 } from 'lucide-react';
-import { base44 } from '@/api/base44Client';
 import { useCrmAuth } from '@/lib/CrmAuthContext';
 
 const empty = { nome_usuario: '', senha: '', nome_completo: '', email: '', role: 'user' };
 
 export default function NovoUsuarioDialog({ open, onClose, onCreated }) {
-  const { crmUser } = useCrmAuth();
+  const { crmInvoke } = useCrmAuth();
   const [form, setForm] = useState(empty);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -24,7 +23,7 @@ export default function NovoUsuarioDialog({ open, onClose, onCreated }) {
     if (form.senha.length < 6) { setError('A senha deve ter no mínimo 6 caracteres'); return; }
     setLoading(true);
     try {
-      await base44.functions.invoke('crmAuth', { action: 'createUser', ...form, requester_id: crmUser.id });
+      await crmInvoke('crmAuth', { action: 'createUser', ...form });
       setForm(empty);
       onCreated();
     } catch (err) {

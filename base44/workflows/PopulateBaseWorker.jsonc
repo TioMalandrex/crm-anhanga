@@ -13,7 +13,8 @@
           "with": {
             "function_name": "populatePoliticos",
             "args": {
-              "action": "processJobBatch"
+              "action": "processJobBatch",
+              "_internal": true
             }
           },
           "then": "end",

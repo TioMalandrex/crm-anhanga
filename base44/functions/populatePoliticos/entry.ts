@@ -1,7 +1,9 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 import { processCity } from '../../shared/populateUtils.ts';
+import { verifyAdminFromToken } from '../../shared/crmAuthUtils.ts';
 
 const IBGE_UF = { PR: '41', SC: '42', RS: '43' };
+const JWT_SECRET = process.env.CRM_JWT_SECRET || 'dev-fallback-change-in-prod';
 
 export default async function(req: Request): Promise<Response> {
   try {
@@ -9,28 +11,14 @@ export default async function(req: Request): Promise<Response> {
     const svc = base44.asServiceRole;
     const data = await req.json();
     const { action } = data;
-
-    // Verifies the requester is an approved admin Colaborador
-    async function verifyAdmin(): Promise<Response | null> {
-      const requesterId = data.requester_id;
-      if (!requesterId) return Response.json({ error: 'Não autorizado' }, { status: 401 });
-      try {
-        const requester = await svc.entities.Colaborador.get(requesterId);
-        if (!requester || requester.role !== 'admin' || requester.status !== 'aprovado') {
-          return Response.json({ error: 'Acesso restrito a administradores' }, { status: 403 });
-        }
-      } catch {
-        return Response.json({ error: 'Não autorizado' }, { status: 401 });
-      }
-      return null;
-    }
+    const token = data._token;
 
     switch (action) {
       case 'getCities': {
-        const authErr = await verifyAdmin();
-        if (authErr) return authErr;
+        const auth = await verifyAdminFromToken(svc, token, JWT_SECRET);
+        if (!auth.ok) return auth.response;
         const { uf } = data;
-        const code = IBGE_UF[uf];
+        const code = IBGE_UF[uf as string];
         if (!code) return Response.json({ error: 'UF inválido. Use SC, PR ou RS.' }, { status: 400 });
         const resp = await fetch(`https://servicodados.ibge.gov.br/api/v1/localidades/estados/${code}/municipios`);
         if (!resp.ok) return Response.json({ error: 'Falha ao consultar IBGE' }, { status: 502 });
@@ -40,8 +28,8 @@ export default async function(req: Request): Promise<Response> {
       }
 
       case 'processBatch': {
-        const authErr = await verifyAdmin();
-        if (authErr) return authErr;
+        const auth = await verifyAdminFromToken(svc, token, JWT_SECRET);
+        if (!auth.ok) return auth.response;
         const { uf, cidades } = data;
         if (!uf || !Array.isArray(cidades) || cidades.length === 0) {
           return Response.json({ error: 'Parâmetros inválidos' }, { status: 400 });
@@ -63,6 +51,13 @@ export default async function(req: Request): Promise<Response> {
       }
 
       case 'processJobBatch': {
+        // Allow internal workflow calls (via _internal flag) or admin calls (via JWT token)
+        const isInternal = data._internal === true;
+        if (!isInternal) {
+          const auth = await verifyAdminFromToken(svc, token, JWT_SECRET);
+          if (!auth.ok) return auth.response;
+        }
+
         // Always recover stale 'processing' jobs first (crash recovery — >10 min)
         const processingJobs = await svc.entities.PopulateJob.filter({ status: 'processing' }, '-created_date', 5);
         const now = Date.now();
@@ -133,6 +128,6 @@ export default async function(req: Request): Promise<Response> {
         return Response.json({ error: `Ação desconhecida: ${action}` }, { status: 400 });
     }
   } catch (error) {
-    return Response.json({ error: error.message || 'Erro interno' }, { status: 500 });
+    return Response.json({ error: (error as Error).message || 'Erro interno' }, { status: 500 });
   }
 }

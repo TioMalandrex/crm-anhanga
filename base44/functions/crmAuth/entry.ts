@@ -1,4 +1,13 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
+import {
+  signJWT, hashPassword, generateSalt, generateRandomPassword,
+  sanitize, verifyAdminFromToken,
+  isRateLimited, recordFailedAttempt, resetAttempts,
+  PBKDF2_ITERATIONS
+} from '../../shared/crmAuthUtils.ts';
+
+const JWT_SECRET = process.env.CRM_JWT_SECRET || 'dev-fallback-change-in-prod';
+const VALID_ROLES = ['admin', 'gestor', 'user'];
 
 export default async function(req: Request): Promise<Response> {
   try {
@@ -6,45 +15,7 @@ export default async function(req: Request): Promise<Response> {
     const { action } = data;
     const base44 = createClientFromRequest(req);
     const svc = base44.asServiceRole;
-
-    async function hashPassword(password: string, salt: string): Promise<string> {
-      const enc = new TextEncoder();
-      const keyMaterial = await crypto.subtle.importKey(
-        'raw', enc.encode(password), { name: 'PBKDF2' }, false, ['deriveBits']
-      );
-      const bits = await crypto.subtle.deriveBits(
-        { name: 'PBKDF2', salt: enc.encode(salt), iterations: 100000, hash: 'SHA-256' },
-        keyMaterial, 256
-      );
-      return Array.from(new Uint8Array(bits)).map(b => b.toString(16).padStart(2, '0')).join('');
-    }
-
-    function generateSalt(): string {
-      const arr = new Uint8Array(16);
-      crypto.getRandomValues(arr);
-      return Array.from(arr).map(b => b.toString(16).padStart(2, '0')).join('');
-    }
-
-    function sanitize(c: any): any {
-      if (!c) return null;
-      const { senha_hash, senha_salt, ...safe } = c;
-      return safe;
-    }
-
-    // Verifies the requester is an approved admin Colaborador
-    async function verifyAdmin(): Promise<Response | null> {
-      const requesterId = data.requester_id;
-      if (!requesterId) return Response.json({ error: 'Não autorizado' }, { status: 401 });
-      try {
-        const requester = await svc.entities.Colaborador.get(requesterId);
-        if (!requester || requester.role !== 'admin' || requester.status !== 'aprovado') {
-          return Response.json({ error: 'Acesso restrito a administradores' }, { status: 403 });
-        }
-      } catch {
-        return Response.json({ error: 'Não autorizado' }, { status: 401 });
-      }
-      return null;
-    }
+    const token = data._token;
 
     switch (action) {
       case 'bootstrap': {
@@ -52,8 +23,9 @@ export default async function(req: Request): Promise<Response> {
         if (existing && existing.length > 0) {
           return Response.json({ error: 'Sistema já inicializado' }, { status: 400 });
         }
+        const password = generateRandomPassword(16);
         const salt = generateSalt();
-        const hash = await hashPassword('ahw5taiP@2589!', salt);
+        const hash = await hashPassword(password, salt);
         await svc.entities.Colaborador.create({
           nome_usuario: 'Admin',
           senha_hash: hash,
@@ -63,7 +35,7 @@ export default async function(req: Request): Promise<Response> {
           role: 'admin',
           status: 'aprovado'
         });
-        return Response.json({ success: true, message: 'Admin master criado. Usuário: Admin | Senha: ahw5taiP@2589!' });
+        return Response.json({ success: true, message: `Admin master criado. Usuário: Admin | Senha: ${password}` });
       }
 
       case 'login': {
@@ -71,13 +43,19 @@ export default async function(req: Request): Promise<Response> {
         if (!nome_usuario || !senha) {
           return Response.json({ error: 'Usuário e senha são obrigatórios' }, { status: 400 });
         }
+        if (isRateLimited(nome_usuario)) {
+          return Response.json({ error: 'Muitas tentativas. Tente novamente em 15 minutos.' }, { status: 429 });
+        }
         const users = await svc.entities.Colaborador.filter({ nome_usuario }, undefined, 1);
         if (!users || users.length === 0) {
+          recordFailedAttempt(nome_usuario);
           return Response.json({ error: 'Usuário ou senha inválidos' }, { status: 401 });
         }
         const user = users[0];
-        const hash = await hashPassword(senha, user.senha_salt);
+        // Verify password with PBKDF2
+        const hash = await hashPassword(senha, user.senha_salt, PBKDF2_ITERATIONS);
         if (hash !== user.senha_hash) {
+          recordFailedAttempt(nome_usuario);
           return Response.json({ error: 'Usuário ou senha inválidos' }, { status: 401 });
         }
         if (user.status === 'pendente') {
@@ -86,7 +64,13 @@ export default async function(req: Request): Promise<Response> {
         if (user.status === 'rejeitado') {
           return Response.json({ error: 'Seu cadastro foi rejeitado pelo administrador' }, { status: 403 });
         }
-        return Response.json({ user: sanitize(user) });
+        // Issue JWT
+        const jwt = await signJWT(
+          { colaborador_id: user.id, role: user.role, status: user.status },
+          JWT_SECRET
+        );
+        resetAttempts(nome_usuario);
+        return Response.json({ user: sanitize(user), token: jwt });
       }
 
       case 'register': {
@@ -108,33 +92,34 @@ export default async function(req: Request): Promise<Response> {
       }
 
       case 'listUsers': {
-        const authErr = await verifyAdmin();
-        if (authErr) return authErr;
+        const auth = await verifyAdminFromToken(svc, token, JWT_SECRET);
+        if (!auth.ok) return auth.response;
         const users = await svc.entities.Colaborador.list("nome_completo", 500);
         return Response.json({ users: (users || []).map(sanitize) });
       }
 
       case 'approveUser': {
-        const authErr = await verifyAdmin();
-        if (authErr) return authErr;
+        const auth = await verifyAdminFromToken(svc, token, JWT_SECRET);
+        if (!auth.ok) return auth.response;
         await svc.entities.Colaborador.update(data.id, { status: 'aprovado' });
         return Response.json({ success: true });
       }
 
       case 'rejectUser': {
-        const authErr = await verifyAdmin();
-        if (authErr) return authErr;
+        const auth = await verifyAdminFromToken(svc, token, JWT_SECRET);
+        if (!auth.ok) return auth.response;
         await svc.entities.Colaborador.update(data.id, { status: 'rejeitado' });
         return Response.json({ success: true });
       }
 
       case 'createUser': {
-        const authErr = await verifyAdmin();
-        if (authErr) return authErr;
+        const auth = await verifyAdminFromToken(svc, token, JWT_SECRET);
+        if (!auth.ok) return auth.response;
         const { nome_usuario, senha, nome_completo, email, role } = data;
         if (!nome_usuario || !senha || !nome_completo) {
           return Response.json({ error: 'Nome de usuário, senha e nome completo são obrigatórios' }, { status: 400 });
         }
+        const finalRole = VALID_ROLES.includes(role) ? role : 'user';
         const existing = await svc.entities.Colaborador.filter({ nome_usuario }, undefined, 1);
         if (existing && existing.length > 0) {
           return Response.json({ error: 'Nome de usuário já cadastrado' }, { status: 409 });
@@ -143,34 +128,45 @@ export default async function(req: Request): Promise<Response> {
         const hash = await hashPassword(senha, salt);
         const newUser = await svc.entities.Colaborador.create({
           nome_usuario, senha_hash: hash, senha_salt: salt,
-          nome_completo, email: email || '', role: role || 'user', status: 'aprovado'
+          nome_completo, email: email || '', role: finalRole, status: 'aprovado'
         });
         return Response.json({ success: true, user: sanitize(newUser) });
       }
 
       case 'updateRole': {
-        const authErr = await verifyAdmin();
-        if (authErr) return authErr;
+        const auth = await verifyAdminFromToken(svc, token, JWT_SECRET);
+        if (!auth.ok) return auth.response;
+        if (!VALID_ROLES.includes(data.role)) {
+          return Response.json({ error: 'Papel inválido. Use: admin, gestor ou user' }, { status: 400 });
+        }
         await svc.entities.Colaborador.update(data.id, { role: data.role });
         return Response.json({ success: true });
       }
 
       case 'changePassword': {
-        const authErr = await verifyAdmin();
-        if (authErr) return authErr;
+        const auth = await verifyAdminFromToken(svc, token, JWT_SECRET);
+        if (!auth.ok) return auth.response;
         const { id, nova_senha } = data;
         if (!nova_senha) {
           return Response.json({ error: 'Nova senha é obrigatória' }, { status: 400 });
         }
         const salt = generateSalt();
         const hash = await hashPassword(nova_senha, salt);
-        await svc.entities.Colaborador.update(id, { senha_hash: hash, senha_salt: salt });
+        // Audit trail: record who changed the password and when
+        const target = await svc.entities.Colaborador.get(id);
+        const auditNote = `[Senha redefinida por admin ${auth.colaborador_id} em ${new Date().toISOString()}]`;
+        const existingObs = (target as any)?.observacoes || '';
+        await svc.entities.Colaborador.update(id, {
+          senha_hash: hash,
+          senha_salt: salt,
+          observacoes: existingObs ? `${existingObs}\n${auditNote}` : auditNote
+        });
         return Response.json({ success: true });
       }
 
       case 'deleteUser': {
-        const authErr = await verifyAdmin();
-        if (authErr) return authErr;
+        const auth = await verifyAdminFromToken(svc, token, JWT_SECRET);
+        if (!auth.ok) return auth.response;
         await svc.entities.Colaborador.delete(data.id);
         return Response.json({ success: true });
       }
@@ -179,6 +175,6 @@ export default async function(req: Request): Promise<Response> {
         return Response.json({ error: `Ação desconhecida: ${action}` }, { status: 400 });
     }
   } catch (error) {
-    return Response.json({ error: error.message || 'Erro interno' }, { status: 500 });
+    return Response.json({ error: (error as Error).message || 'Erro interno' }, { status: 500 });
   }
 }

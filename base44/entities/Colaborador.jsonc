@@ -42,6 +42,10 @@
       ],
       "title": "Status",
       "default": "pendente"
+    },
+    "observacoes": {
+      "type": "string",
+      "title": "Observa\u00e7\u00f5es (Auditoria)"
     }
   },
   "required": [

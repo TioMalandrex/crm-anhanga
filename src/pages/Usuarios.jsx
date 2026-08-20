@@ -5,7 +5,6 @@ import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogFooter, AlertDialogAction, AlertDialogCancel } from '@/components/ui/alert-dialog';
 import { useToast } from '@/components/ui/use-toast';
-import { base44 } from '@/api/base44Client';
 import { useCrmAuth } from '@/lib/CrmAuthContext';
 import NovoUsuarioDialog from '@/components/usuarios/NovoUsuarioDialog';
 import ResetSenhaDialog from '@/components/usuarios/ResetSenhaDialog';
@@ -18,7 +17,7 @@ const STATUS_CFG = {
 };
 
 export default function Usuarios() {
-  const { crmUser } = useCrmAuth();
+  const { crmUser, crmInvoke } = useCrmAuth();
   const { toast } = useToast();
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -28,7 +27,7 @@ export default function Usuarios() {
 
   const loadUsers = async () => {
     try {
-      const res = await base44.functions.invoke('crmAuth', { action: 'listUsers', requester_id: crmUser.id });
+      const res = await crmInvoke('crmAuth', { action: 'listUsers' });
       setUsers(res.data.users || []);
     } catch {
       toast({ title: 'Erro ao carregar usuários', variant: 'destructive' });
@@ -44,18 +43,18 @@ export default function Usuarios() {
     catch { toast({ title: errMsg, variant: 'destructive' }); }
   };
 
-  const handleApprove = (id) => act(() => base44.functions.invoke('crmAuth', { action: 'approveUser', id, requester_id: crmUser.id }), 'Usuário aprovado!', 'Erro ao aprovar');
-  const handleReject = (id) => act(() => base44.functions.invoke('crmAuth', { action: 'rejectUser', id, requester_id: crmUser.id }), 'Usuário rejeitado', 'Erro ao rejeitar');
+  const handleApprove = (id) => act(() => crmInvoke('crmAuth', { action: 'approveUser', id }), 'Usuário aprovado!', 'Erro ao aprovar');
+  const handleReject = (id) => act(() => crmInvoke('crmAuth', { action: 'rejectUser', id }), 'Usuário rejeitado', 'Erro ao rejeitar');
   const handleDelete = async () => {
     if (!deleteUser) return;
     try {
-      await base44.functions.invoke('crmAuth', { action: 'deleteUser', id: deleteUser.id, requester_id: crmUser.id });
+      await crmInvoke('crmAuth', { action: 'deleteUser', id: deleteUser.id });
       toast({ title: 'Usuário excluído' });
       setDeleteUser(null);
       loadUsers();
     } catch { toast({ title: 'Erro ao excluir', variant: 'destructive' }); }
   };
-  const handleRoleChange = (id, role) => act(() => base44.functions.invoke('crmAuth', { action: 'updateRole', id, role, requester_id: crmUser.id }), 'Papel atualizado!', 'Erro ao atualizar');
+  const handleRoleChange = (id, role) => act(() => crmInvoke('crmAuth', { action: 'updateRole', id, role }), 'Papel atualizado!', 'Erro ao atualizar');
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 lg:px-8">
