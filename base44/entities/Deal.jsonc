@@ -26,6 +26,7 @@
     "etapa_funil": {
       "type": "string",
       "enum": [
+        "pesquisa",
         "prospeccao",
         "contato_feito",
         "demonstracao",

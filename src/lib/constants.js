@@ -57,6 +57,7 @@ export const STATUS_POLITICO = [
 ];
 
 export const ETAPAS_FUNIL = [
+  { value: "pesquisa", label: "Pesquisa", color: "#6366f1", badgeClass: "bg-indigo-100 text-indigo-700 border-indigo-200" },
   { value: "prospeccao", label: "Prospecção", color: "#94a3b8", badgeClass: "bg-slate-100 text-slate-600 border-slate-200" },
   { value: "contato_feito", label: "Contato Feito", color: "#eab308", badgeClass: "bg-yellow-100 text-yellow-700 border-yellow-200" },
   { value: "demonstracao", label: "Demonstração", color: "#f97316", badgeClass: "bg-orange-100 text-orange-700 border-orange-200" },
