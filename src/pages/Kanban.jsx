@@ -161,6 +161,25 @@ export default function Kanban() {
   };
 
   const handleAddDeal = async (data) => {
+    if (data.bulk) {
+      const { politico_ids, etapa_funil, deal_status, deal_valor } = data;
+      try {
+        const created = await base44.entities.Deal.bulkCreate(
+          politico_ids.map((pid) => ({
+            politico_id: pid,
+            colaborador_id: colaboradorId,
+            etapa_funil,
+            deal_status,
+            deal_valor: deal_valor ?? null,
+          }))
+        );
+        setDeals((prev) => [...created, ...prev]);
+        toast({ title: `${created.length} político(s) adicionado(s) ao Kanban!` });
+      } catch {
+        toast({ title: "Erro ao adicionar em massa", variant: "destructive" });
+      }
+      return;
+    }
     const created = await base44.entities.Deal.create({
       ...data,
       colaborador_id: colaboradorId,
