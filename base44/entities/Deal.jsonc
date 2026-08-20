@@ -6,6 +6,19 @@
       "type": "string",
       "title": "Pol\u00edtico"
     },
+    "camara_id": {
+      "type": "string",
+      "title": "C\u00e2mara"
+    },
+    "deal_type": {
+      "type": "string",
+      "enum": [
+        "politico",
+        "camara"
+      ],
+      "title": "Tipo de Deal",
+      "default": "politico"
+    },
     "colaborador_id": {
       "type": "string",
       "title": "Colaborador Respons\u00e1vel"
@@ -37,7 +50,6 @@
     }
   },
   "required": [
-    "politico_id",
     "colaborador_id",
     "etapa_funil"
   ],

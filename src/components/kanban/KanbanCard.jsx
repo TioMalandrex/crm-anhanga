@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { NIVEIS_INTERESSE, getLabel, CARGOS } from "@/lib/constants";
+import { Building2 } from "lucide-react";
 
 const formatCurrency = (v) =>
   new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(v || 0);
@@ -21,11 +22,12 @@ function hexToRgba(hex, alpha = 0.15) {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
-export default function KanbanCard({ deal, politico, index, lastAtendimentoDate, onCardClick, onDealUpdate, onDealDelete, dealStatuses }) {
+export default function KanbanCard({ deal, politico, camara, index, lastAtendimentoDate, onCardClick, onDealUpdate, onDealDelete, dealStatuses }) {
   const [dealStatus, setDealStatus] = useState(deal.deal_status || "");
   const [dealValor, setDealValor] = useState(deal.deal_valor || "");
   const [popoverOpen, setPopoverOpen] = useState(false);
 
+  const isCamara = deal.deal_type === "camara";
   const currentStatus = dealStatuses?.find((s) => s.nome === deal.deal_status) || dealStatuses?.[0];
   const interesseBadge = NIVEIS_INTERESSE.find((n) => n.value === politico?.nivel_interesse) || NIVEIS_INTERESSE[3];
   const cargoLabel = getLabel(CARGOS, politico?.cargo);
@@ -43,7 +45,7 @@ export default function KanbanCard({ deal, politico, index, lastAtendimentoDate,
     setPopoverOpen(false);
   };
 
-  if (!politico) return null;
+  if (!politico && !camara) return null;
 
   return (
     <Draggable draggableId={deal.id} index={index}>
@@ -127,23 +129,33 @@ export default function KanbanCard({ deal, politico, index, lastAtendimentoDate,
           </div>
 
           {/* Name */}
-          <h4 className="mb-0.5 text-sm font-semibold leading-tight text-foreground">
-            {politico.nome}
+          <h4 className="mb-0.5 flex items-center gap-1.5 text-sm font-semibold leading-tight text-foreground">
+            {isCamara && <Building2 className="h-3.5 w-3.5 shrink-0 text-primary" />}
+            {isCamara ? camara.nome : politico.nome}
           </h4>
 
           {/* Secondary info */}
-          <p className="mb-2 text-[11px] text-muted-foreground">
-            {cargoLabel} • {politico.partido || "Sem partido"} • {politico.cidade || "—"}
-          </p>
+          {isCamara ? (
+            <p className="mb-2 text-[11px] text-muted-foreground">
+              {camara.cidade || "—"} • {camara.estado || "—"}
+              {camara.presidente ? ` • Pres.: ${camara.presidente}` : ""}
+            </p>
+          ) : (
+            <p className="mb-2 text-[11px] text-muted-foreground">
+              {cargoLabel} • {politico.partido || "Sem partido"} • {politico.cidade || "—"}
+            </p>
+          )}
 
-          {/* Interest badge */}
-          <div className="mb-2">
-            <span
-              className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium ${interesseBadge.badgeClass}`}
-            >
-              {interesseBadge.label}
-            </span>
-          </div>
+          {/* Interest badge (only for politicians) */}
+          {!isCamara && (
+            <div className="mb-2">
+              <span
+                className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium ${interesseBadge.badgeClass}`}
+              >
+                {interesseBadge.label}
+              </span>
+            </div>
+          )}
 
           {/* Deal value */}
           {deal.deal_valor ? (
@@ -159,8 +171,8 @@ export default function KanbanCard({ deal, politico, index, lastAtendimentoDate,
               {formatDate(lastAtendimentoDate)}
             </span>
             <div className="flex items-center gap-1.5">
-              {politico.telefone && <Phone className="h-3 w-3 text-muted-foreground" />}
-              {politico.email && <Mail className="h-3 w-3 text-muted-foreground" />}
+              {(isCamara ? camara.telefone : politico.telefone) && <Phone className="h-3 w-3 text-muted-foreground" />}
+              {(isCamara ? camara.email : politico.email) && <Mail className="h-3 w-3 text-muted-foreground" />}
             </div>
           </div>
         </div>

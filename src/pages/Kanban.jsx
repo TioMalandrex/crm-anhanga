@@ -19,10 +19,12 @@ const formatCurrency = (v) =>
 export default function Kanban() {
   const [deals, setDeals] = useState([]);
   const [politicos, setPoliticos] = useState([]);
+  const [camaras, setCamaras] = useState([]);
   const [atendimentos, setAtendimentos] = useState([]);
   const [colaboradores, setColaboradores] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedPolitico, setSelectedPolitico] = useState(null);
+  const [selectedCamara, setSelectedCamara] = useState(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [colaboradorFilter, setColaboradorFilter] = useState("all");
@@ -43,6 +45,7 @@ export default function Kanban() {
 
   useEffect(() => {
     const politicosPromise = fetchAll(base44.entities.Politico, "-created_date");
+    const camarasPromise = fetchAll(base44.entities.Camara, "-created_date");
 
     let dealsPromise;
     if (isAdmin) {
@@ -61,9 +64,10 @@ export default function Kanban() {
       ? base44.entities.Colaborador.list("nome_completo", 100)
       : Promise.resolve([]);
 
-    Promise.all([politicosPromise, dealsPromise, atendimentosPromise, colaboradoresPromise])
-      .then(([p, d, a, c]) => {
+    Promise.all([politicosPromise, camarasPromise, dealsPromise, atendimentosPromise, colaboradoresPromise])
+      .then(([p, cam, d, a, c]) => {
         setPoliticos(p);
+        setCamaras(cam);
         setDeals(d);
         setAtendimentos(a);
         setColaboradores(c);
@@ -79,6 +83,12 @@ export default function Kanban() {
     politicos.forEach((p) => { map[p.id] = p; });
     return map;
   }, [politicos]);
+
+  const camaraMap = useMemo(() => {
+    const map = {};
+    camaras.forEach((c) => { map[c.id] = c; });
+    return map;
+  }, [camaras]);
 
   const atendimentosByPolitico = useMemo(() => {
     const map = {};
@@ -126,10 +136,20 @@ export default function Kanban() {
   };
 
   const handleCardClick = (deal) => {
-    const politico = politicoMap[deal.politico_id];
-    if (politico) {
-      setSelectedPolitico(politico);
-      setDrawerOpen(true);
+    if (deal.deal_type === "camara") {
+      const camara = camaraMap[deal.camara_id];
+      if (camara) {
+        setSelectedCamara(camara);
+        setSelectedPolitico(null);
+        setDrawerOpen(true);
+      }
+    } else {
+      const politico = politicoMap[deal.politico_id];
+      if (politico) {
+        setSelectedPolitico(politico);
+        setSelectedCamara(null);
+        setDrawerOpen(true);
+      }
     }
   };
 
@@ -162,11 +182,13 @@ export default function Kanban() {
 
   const handleAddDeal = async (data) => {
     if (data.bulk) {
-      const { politico_ids, etapa_funil, deal_status, deal_valor } = data;
+      const { entity_ids, deal_type, etapa_funil, deal_status, deal_valor } = data;
+      const idField = deal_type === "camara" ? "camara_id" : "politico_id";
       try {
         const created = await base44.entities.Deal.bulkCreate(
-          politico_ids.map((pid) => ({
-            politico_id: pid,
+          entity_ids.map((eid) => ({
+            [idField]: eid,
+            deal_type,
             colaborador_id: colaboradorId,
             etapa_funil,
             deal_status,
@@ -174,7 +196,7 @@ export default function Kanban() {
           }))
         );
         setDeals((prev) => [...created, ...prev]);
-        toast({ title: `${created.length} político(s) adicionado(s) ao Kanban!` });
+        toast({ title: `${created.length} ${deal_type === "camara" ? "câmara(s)" : "político(s)"} adicionado(s) ao Kanban!` });
       } catch {
         toast({ title: "Erro ao adicionar em massa", variant: "destructive" });
       }
@@ -185,7 +207,7 @@ export default function Kanban() {
       colaborador_id: colaboradorId,
     });
     setDeals((prev) => [created, ...prev]);
-    toast({ title: "Político adicionado ao seu Kanban!" });
+    toast({ title: `${data.deal_type === "camara" ? "Câmara" : "Político"} adicionado ao seu Kanban!` });
   };
 
   const defaultStatusName = dealStatuses[0]?.nome || "nova";
@@ -274,7 +296,8 @@ export default function Kanban() {
                           <KanbanCard
                             key={deal.id}
                             deal={deal}
-                            politico={politicoMap[deal.politico_id]}
+                            politico={deal.deal_type === "camara" ? null : politicoMap[deal.politico_id]}
+                            camara={deal.deal_type === "camara" ? camaraMap[deal.camara_id] : null}
                             index={index}
                             lastAtendimentoDate={atendimentosByPolitico[deal.politico_id]?.[0]?.data}
                             onCardClick={handleCardClick}
@@ -303,6 +326,7 @@ export default function Kanban() {
         open={drawerOpen}
         onOpenChange={setDrawerOpen}
         politico={selectedPolitico}
+        camara={selectedCamara}
         atendimentos={selectedPolitico ? atendimentosByPolitico[selectedPolitico.id] || [] : []}
         onNewAtendimento={handleNewAtendimento}
       />
@@ -311,7 +335,8 @@ export default function Kanban() {
         open={addOpen}
         onOpenChange={setAddOpen}
         politicos={politicos}
-        existingDealPoliticoIds={deals.map((d) => d.politico_id)}
+        camaras={camaras}
+        existingDealIds={deals.map((d) => d.deal_type === "camara" ? d.camara_id : d.politico_id).filter(Boolean)}
         onAdd={handleAddDeal}
         dealStatuses={dealStatuses}
       />

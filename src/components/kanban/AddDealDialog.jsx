@@ -7,7 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { ETAPAS_FUNIL } from "@/lib/constants";
-import { Calendar, CheckCheck, Filter } from "lucide-react";
+import { Calendar, CheckCheck, Filter, User, Building2 } from "lucide-react";
 
 const isSameDay = (isoDate, dateStr) => {
   if (!isoDate || !dateStr) return false;
@@ -22,8 +22,9 @@ const isSameDay = (isoDate, dateStr) => {
   }
 };
 
-export default function AddDealDialog({ open, onOpenChange, politicos, existingDealPoliticoIds, onAdd, dealStatuses }) {
-  const [politicoId, setPoliticoId] = useState("");
+export default function AddDealDialog({ open, onOpenChange, politicos, camaras, existingDealIds, onAdd, dealStatuses }) {
+  const [dealType, setDealType] = useState("politico");
+  const [entityId, setEntityId] = useState("");
   const [etapa, setEtapa] = useState("prospeccao");
   const [status, setStatus] = useState("");
   const [valor, setValor] = useState("");
@@ -31,7 +32,7 @@ export default function AddDealDialog({ open, onOpenChange, politicos, existingD
   // Bulk filter state
   const [bulkMode, setBulkMode] = useState(false);
   const [dateFilter, setDateFilter] = useState("");
-  const [dateType, setDateType] = useState("created"); // created | updated
+  const [dateType, setDateType] = useState("created");
   const [selectedIds, setSelectedIds] = useState([]);
 
   useEffect(() => {
@@ -40,29 +41,31 @@ export default function AddDealDialog({ open, onOpenChange, politicos, existingD
     }
   }, [open, dealStatuses]);
 
-  // Reset bulk state when dialog closes
   useEffect(() => {
     if (!open) {
+      setDealType("politico");
+      setEntityId("");
       setBulkMode(false);
       setDateFilter("");
       setDateType("created");
       setSelectedIds([]);
-      setPoliticoId("");
       setEtapa("prospeccao");
       setStatus(dealStatuses?.[0]?.nome || "");
       setValor("");
     }
   }, [open, dealStatuses]);
 
+  const entities = dealType === "camara" ? (camaras || []) : (politicos || []);
+
   const available = useMemo(
-    () => politicos.filter((p) => !existingDealPoliticoIds.includes(p.id)),
-    [politicos, existingDealPoliticoIds]
+    () => entities.filter((e) => !existingDealIds.includes(e.id)),
+    [entities, existingDealIds]
   );
 
   const filteredByDate = useMemo(() => {
     if (!bulkMode || !dateFilter) return available;
-    return available.filter((p) => {
-      const field = dateType === "created" ? p.created_date : p.updated_date;
+    return available.filter((e) => {
+      const field = dateType === "created" ? e.created_date : e.updated_date;
       return isSameDay(field, dateFilter);
     });
   }, [available, bulkMode, dateFilter, dateType]);
@@ -70,17 +73,22 @@ export default function AddDealDialog({ open, onOpenChange, politicos, existingD
   const allSelected = bulkMode && filteredByDate.length > 0 && selectedIds.length === filteredByDate.length;
 
   const toggleSelect = (id) => {
-    setSelectedIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-    );
+    setSelectedIds((prev) => prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]);
   };
 
   const toggleSelectAll = () => {
-    if (allSelected) {
-      setSelectedIds([]);
-    } else {
-      setSelectedIds(filteredByDate.map((p) => p.id));
-    }
+    setSelectedIds(allSelected ? [] : filteredByDate.map((e) => e.id));
+  };
+
+  const handleDealTypeChange = (v) => {
+    setDealType(v);
+    setEntityId("");
+    setSelectedIds([]);
+  };
+
+  const entityLabel = (e) => {
+    if (dealType === "camara") return `${e.nome}${e.cidade ? ` • ${e.cidade}` : ""}`;
+    return `${e.nome}${e.cidade ? ` • ${e.cidade}` : ""}`;
   };
 
   const handleSubmit = () => {
@@ -88,15 +96,18 @@ export default function AddDealDialog({ open, onOpenChange, politicos, existingD
       if (selectedIds.length === 0) return;
       onAdd({
         bulk: true,
-        politico_ids: selectedIds,
+        deal_type: dealType,
+        entity_ids: selectedIds,
         etapa_funil: etapa,
         deal_status: status || dealStatuses?.[0]?.nome || "nova",
         deal_valor: valor ? Number(valor) : null,
       });
     } else {
-      if (!politicoId) return;
+      if (!entityId) return;
+      const idField = dealType === "camara" ? "camara_id" : "politico_id";
       onAdd({
-        politico_id: politicoId,
+        deal_type: dealType,
+        [idField]: entityId,
         etapa_funil: etapa,
         deal_status: status || dealStatuses?.[0]?.nome || "nova",
         deal_valor: valor ? Number(valor) : null,
@@ -105,7 +116,7 @@ export default function AddDealDialog({ open, onOpenChange, politicos, existingD
     onOpenChange(false);
   };
 
-  const canSubmit = bulkMode ? selectedIds.length > 0 : politicoId && politicoId !== "none";
+  const canSubmit = bulkMode ? selectedIds.length > 0 : entityId && entityId !== "none";
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -115,11 +126,35 @@ export default function AddDealDialog({ open, onOpenChange, politicos, existingD
         </DialogHeader>
 
         <div className="space-y-4">
+          {/* Entity type toggle */}
+          <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/30 p-1">
+            <button
+              type="button"
+              onClick={() => handleDealTypeChange("politico")}
+              className={`flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+                dealType === "politico" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <User className="h-3.5 w-3.5" />
+              Político
+            </button>
+            <button
+              type="button"
+              onClick={() => handleDealTypeChange("camara")}
+              className={`flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+                dealType === "camara" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <Building2 className="h-3.5 w-3.5" />
+              Câmara
+            </button>
+          </div>
+
           {/* Mode toggle */}
           <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/30 p-1">
             <button
               type="button"
-              onClick={() => setBulkMode(false)}
+              onClick={() => { setBulkMode(false); setSelectedIds([]); }}
               className={`flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
                 !bulkMode ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
               }`}
@@ -128,7 +163,7 @@ export default function AddDealDialog({ open, onOpenChange, politicos, existingD
             </button>
             <button
               type="button"
-              onClick={() => setBulkMode(true)}
+              onClick={() => { setBulkMode(true); setEntityId(""); }}
               className={`flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
                 bulkMode ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
               }`}
@@ -170,26 +205,24 @@ export default function AddDealDialog({ open, onOpenChange, politicos, existingD
               </div>
               {dateFilter && (
                 <p className="text-xs text-muted-foreground">
-                  {filteredByDate.length} político(s) encontrados (já no funil são excluídos)
+                  {filteredByDate.length} {dealType === "camara" ? "câmara(s)" : "político(s)"} encontrado(s) (já no funil são excluídos)
                 </p>
               )}
             </div>
           )}
 
-          {/* Politician selection */}
+          {/* Entity selection */}
           {!bulkMode ? (
             <div className="space-y-1.5">
-              <Label>Político *</Label>
-              <Select value={politicoId} onValueChange={setPoliticoId}>
-                <SelectTrigger><SelectValue placeholder="Selecione um político" /></SelectTrigger>
+              <Label>{dealType === "camara" ? "Câmara *" : "Político *"}</Label>
+              <Select value={entityId} onValueChange={setEntityId}>
+                <SelectTrigger><SelectValue placeholder={`Selecione uma ${dealType === "camara" ? "câmara" : "político"}`} /></SelectTrigger>
                 <SelectContent>
                   {available.length === 0 ? (
                     <SelectItem value="none" disabled>Todos já estão no funil</SelectItem>
                   ) : (
-                    available.map((p) => (
-                      <SelectItem key={p.id} value={p.id}>
-                        {p.nome}{p.cidade ? ` • ${p.cidade}` : ""}
-                      </SelectItem>
+                    available.map((e) => (
+                      <SelectItem key={e.id} value={e.id}>{entityLabel(e)}</SelectItem>
                     ))
                   )}
                 </SelectContent>
@@ -198,15 +231,9 @@ export default function AddDealDialog({ open, onOpenChange, politicos, existingD
           ) : (
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <Label>Políticos *</Label>
+                <Label>{dealType === "camara" ? "Câmaras *" : "Políticos *"}</Label>
                 {filteredByDate.length > 0 && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={toggleSelectAll}
-                    className="h-7 text-xs"
-                  >
+                  <Button type="button" variant="ghost" size="sm" onClick={toggleSelectAll} className="h-7 text-xs">
                     <CheckCheck className="mr-1 h-3.5 w-3.5" />
                     {allSelected ? "Desmarcar todos" : "Selecionar todos"}
                   </Button>
@@ -215,33 +242,23 @@ export default function AddDealDialog({ open, onOpenChange, politicos, existingD
               <div className="max-h-52 space-y-1 overflow-y-auto rounded-lg border border-border p-2">
                 {!dateFilter ? (
                   <p className="py-6 text-center text-xs text-muted-foreground">
-                    Selecione uma data para filtrar os políticos
+                    Selecione uma data para filtrar
                   </p>
                 ) : filteredByDate.length === 0 ? (
                   <p className="py-6 text-center text-xs text-muted-foreground">
-                    Nenhum político encontrado para esta data
+                    Nenhum registro encontrado para esta data
                   </p>
                 ) : (
-                  filteredByDate.map((p) => (
-                    <label
-                      key={p.id}
-                      className="flex cursor-pointer items-center gap-3 rounded-md px-2 py-1.5 hover:bg-accent"
-                    >
-                      <Checkbox
-                        checked={selectedIds.includes(p.id)}
-                        onCheckedChange={() => toggleSelect(p.id)}
-                      />
-                      <span className="flex-1 text-sm">
-                        {p.nome}{p.cidade ? ` • ${p.cidade}` : ""}
-                      </span>
+                  filteredByDate.map((e) => (
+                    <label key={e.id} className="flex cursor-pointer items-center gap-3 rounded-md px-2 py-1.5 hover:bg-accent">
+                      <Checkbox checked={selectedIds.includes(e.id)} onCheckedChange={() => toggleSelect(e.id)} />
+                      <span className="flex-1 text-sm">{entityLabel(e)}</span>
                     </label>
                   ))
                 )}
               </div>
               {selectedIds.length > 0 && (
-                <p className="text-xs font-medium text-primary">
-                  {selectedIds.length} selecionado(s)
-                </p>
+                <p className="text-xs font-medium text-primary">{selectedIds.length} selecionado(s)</p>
               )}
             </div>
           )}
@@ -282,9 +299,7 @@ export default function AddDealDialog({ open, onOpenChange, politicos, existingD
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
           <Button onClick={handleSubmit} disabled={!canSubmit}>
-            {bulkMode
-              ? `Adicionar ${selectedIds.length} ao Funil`
-              : "Adicionar"}
+            {bulkMode ? `Adicionar ${selectedIds.length} ao Funil` : "Adicionar"}
           </Button>
         </DialogFooter>
       </DialogContent>
