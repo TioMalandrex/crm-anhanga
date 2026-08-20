@@ -115,6 +115,38 @@ export async function verifyAdminFromToken(
   }
 }
 
+// --- Verify any authenticated user from JWT token (admin, gestor, or user) ---
+export async function verifyUserFromToken(
+  svc: any,
+  token: string | undefined,
+  secret: string
+): Promise<{ ok: true; colaborador_id: string; role: string; colaborador: any } | { ok: false; response: Response }> {
+  if (!token) {
+    return { ok: false, response: Response.json({ error: 'Token não fornecido' }, { status: 401 }) };
+  }
+  const payload = await verifyJWT(token, secret);
+  if (!payload) {
+    return { ok: false, response: Response.json({ error: 'Token inválido ou expirado' }, { status: 401 }) };
+  }
+  if (payload.status !== 'aprovado') {
+    return { ok: false, response: Response.json({ error: 'Usuário não aprovado' }, { status: 403 }) };
+  }
+  try {
+    const colaborador = await svc.entities.Colaborador.get(payload.colaborador_id);
+    if (!colaborador || colaborador.status !== 'aprovado') {
+      return { ok: false, response: Response.json({ error: 'Não autorizado' }, { status: 401 }) };
+    }
+    return { ok: true, colaborador_id: payload.colaborador_id, role: colaborador.role, colaborador };
+  } catch {
+    return { ok: false, response: Response.json({ error: 'Não autorizado' }, { status: 401 }) };
+  }
+}
+
+// --- Check if role has manager-level access (admin or gestor = global visibility) ---
+export function isManager(role: string): boolean {
+  return role === 'admin' || role === 'gestor';
+}
+
 // --- Rate limiting (in-memory, per nome_usuario) ---
 const loginAttempts = new Map<string, { count: number; firstAttempt: number; blockedUntil: number }>();
 const MAX_ATTEMPTS = 5;
