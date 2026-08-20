@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -6,38 +6,45 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Plus, Building2, Search, Download, Upload } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import { useQueryClient } from "@tanstack/react-query";
 import { REGIOES, ESTADOS } from "@/lib/constants";
 import CamaraCard from "@/components/camaras/CamaraCard";
+import ListPagination from "@/components/ui/ListPagination";
 import { useUserDataScope } from "@/lib/useUserDataScope";
+import { usePaginatedQuery } from "@/lib/usePaginatedQuery";
 import { generateTemplate } from "@/lib/excelUtils";
 import ImportModal from "@/components/importacao/ImportModal";
-import { fetchAll } from "@/lib/entityPagination";
 
 const emptyFilters = { busca: "", regiao: "", estado: "" };
+const SEARCH_FIELDS = ["nome", "cidade", "presidente"];
+const PAGE_SIZE = 24;
 
 export default function Camaras() {
-  const [camaras, setCamaras] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState(emptyFilters);
   const [importOpen, setImportOpen] = useState(false);
   const { isAdmin } = useUserDataScope();
+  const queryClient = useQueryClient();
 
-  useEffect(() => {
-    fetchAll(base44.entities.Camara, "nome")
-      .then(setCamaras)
-      .finally(() => setLoading(false));
-  }, []);
+  const serverFilters = {};
+  if (filters.regiao) serverFilters.regiao = filters.regiao;
+  if (filters.estado) serverFilters.estado = filters.estado;
 
-  const filtered = camaras.filter((c) => {
-    if (filters.busca) {
-      const q = filters.busca.toLowerCase();
-      const match = [c.nome, c.cidade, c.presidente].filter(Boolean).some((v) => v.toLowerCase().includes(q));
-      if (!match) return false;
-    }
-    if (filters.regiao && c.regiao !== filters.regiao) return false;
-    if (filters.estado && c.estado !== filters.estado) return false;
-    return true;
+  const { data, total, currentPage, totalPages, setPage, isLoading, isFetching } = usePaginatedQuery({
+    entity: base44.entities.Camara,
+    queryKey: "camaras",
+    serverFilters,
+    textSearch: filters.busca,
+    searchFields: SEARCH_FIELDS,
+    sort: "nome",
+    pageSize: PAGE_SIZE,
   });
+
+  const hasActiveFilters = filters.busca || filters.regiao || filters.estado;
+
+  const handleImportSuccess = () => {
+    queryClient.invalidateQueries({ queryKey: ["camaras"] });
+    setImportOpen(false);
+  };
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
@@ -45,7 +52,7 @@ export default function Camaras() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Câmaras de Vereadores</h1>
           <p className="text-sm text-muted-foreground">
-            {loading ? "Carregando..." : `${filtered.length} de ${camaras.length} câmara(s)`}
+            {isLoading ? "Carregando..." : `${total} câmara(s)`}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -100,18 +107,18 @@ export default function Camaras() {
         </div>
       </div>
 
-      {loading ? (
+      {isLoading ? (
         <div className="flex items-center justify-center py-20">
           <div className="h-8 w-8 border-4 border-muted border-t-primary rounded-full animate-spin" />
         </div>
-      ) : filtered.length === 0 ? (
+      ) : total === 0 ? (
         <div className="rounded-xl border border-dashed border-border py-16 text-center">
           <Building2 className="mx-auto h-10 w-10 text-muted-foreground/40" />
           <h3 className="mt-4 font-medium text-foreground">Nenhuma câmara encontrada</h3>
           <p className="mt-1 text-sm text-muted-foreground">
-            {camaras.length === 0 ? "Comece cadastrando a primeira câmara." : "Tente ajustar os filtros."}
+            {hasActiveFilters ? "Tente ajustar os filtros." : "Comece cadastrando a primeira câmara."}
           </p>
-          {camaras.length === 0 && (
+          {!hasActiveFilters && (
             <Button asChild className="mt-4">
               <Link to="/camaras/novo">
                 <Plus className="h-4 w-4 mr-1" />
@@ -121,23 +128,32 @@ export default function Camaras() {
           )}
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {filtered.map((c) => (
-            <CamaraCard key={c.id} camara={c} />
-          ))}
-        </div>
+        <>
+          {isFetching && (
+            <div className="mb-3 flex justify-end">
+              <span className="text-xs text-muted-foreground">Atualizando...</span>
+            </div>
+          )}
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {data.map((c) => (
+              <CamaraCard key={c.id} camara={c} />
+            ))}
+          </div>
+          <ListPagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPageChange={setPage}
+            total={total}
+            pageSize={PAGE_SIZE}
+          />
+        </>
       )}
 
       <ImportModal
         open={importOpen}
         onClose={() => setImportOpen(false)}
         entityType="camara"
-        onSuccess={() => {
-          setLoading(true);
-          fetchAll(base44.entities.Camara, "nome")
-            .then(setCamaras)
-            .finally(() => setLoading(false));
-        }}
+        onSuccess={handleImportSuccess}
       />
     </div>
   );

@@ -1,90 +1,111 @@
-import React, { useState, useEffect } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import React, { useState, useCallback, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/use-toast";
+import { useQueryClient } from "@tanstack/react-query";
 import { Plus, Search, CalendarCheck, FileDown } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { TIPOS_ATENDIMENTO, STATUS_ATENDIMENTO } from "@/lib/constants";
 import { gerarRelatorioAtendimentosPDF } from "@/lib/relatorioAtendimentos";
 import AtendimentoList from "@/components/atendimentos/AtendimentoList";
 import AtendimentoForm from "@/components/atendimentos/AtendimentoForm";
+import ListPagination from "@/components/ui/ListPagination";
 import { useUserDataScope } from "@/lib/useUserDataScope";
-import { fetchAll, fetchAllFiltered } from "@/lib/entityPagination";
+import { usePaginatedQuery } from "@/lib/usePaginatedQuery";
+import { useCachedAll } from "@/lib/useCachedQuery";
+import { fetchAllFiltered } from "@/lib/entityPagination";
+
+const emptyFilters = { busca: "", tipo: "", status: "" };
+const PAGE_SIZE = 24;
 
 export default function Atendimentos() {
-  const [atendimentos, setAtendimentos] = useState([]);
-  const [politicos, setPoliticos] = useState([]);
-  const [politicoMap, setPoliticoMap] = useState({});
-  const [loading, setLoading] = useState(true);
+  const [filters, setFilters] = useState(emptyFilters);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [filters, setFilters] = useState({ busca: "", tipo: "", status: "" });
+  const [generatingPdf, setGeneratingPdf] = useState(false);
   const { toast } = useToast();
-
-  const handleGerarPDF = () => {
-    if (!filtered.length) {
-      toast({ title: "Nenhum atendimento para gerar relatório.", variant: "destructive" });
-      return;
-    }
-    try {
-      gerarRelatorioAtendimentosPDF(filtered, politicoMap, filters);
-      toast({ title: "Relatório PDF gerado com sucesso!" });
-    } catch (err) {
-      toast({ title: "Erro ao gerar relatório", variant: "destructive" });
-    }
-  };
-
   const { isAdmin, colaboradorId } = useUserDataScope();
+  const queryClient = useQueryClient();
 
-  const loadData = () => {
-    const atendimentosPromise = isAdmin
-      ? fetchAll(base44.entities.Atendimento, "-data")
-      : fetchAllFiltered(base44.entities.Atendimento, { colaborador_id: colaboradorId }, "-data");
-    const politicosPromise = isAdmin
-      ? fetchAll(base44.entities.Politico, "nome")
-      : fetchAllFiltered(base44.entities.Politico, { colaborador_id: colaboradorId }, "nome");
-    Promise.all([atendimentosPromise, politicosPromise])
-      .then(([a, p]) => {
-        setAtendimentos(a);
-        setPoliticos(p);
-        setPoliticoMap(Object.fromEntries(p.map((x) => [x.id, x.nome])));
-      })
-      .finally(() => setLoading(false));
+  const serverFilters = {};
+  if (filters.tipo) serverFilters.tipo = filters.tipo;
+  if (filters.status) serverFilters.status = filters.status;
+  if (!isAdmin) serverFilters.colaborador_id = colaboradorId;
+
+  const { data: politicos } = useCachedAll({
+    entity: base44.entities.Politico,
+    queryKey: "politicos",
+    sort: "nome",
+  });
+  const politicoMap = useMemo(
+    () => Object.fromEntries((politicos || []).map((p) => [p.id, p.nome])),
+    [politicos]
+  );
+
+  const clientFilter = useCallback(
+    (a) => {
+      if (!filters.busca) return true;
+      const q = filters.busca.toLowerCase();
+      const nome = politicoMap[a.politico_id] || "";
+      return [a.assunto, a.descricao, a.responsavel, nome].filter(Boolean).some((v) => v.toLowerCase().includes(q));
+    },
+    [filters.busca, politicoMap]
+  );
+  const clientFilterKey = filters.busca + "::" + Object.keys(politicoMap).length;
+
+  const { data, total, currentPage, totalPages, setPage, isLoading, isFetching } = usePaginatedQuery({
+    entity: base44.entities.Atendimento,
+    queryKey: "atendimentos",
+    serverFilters,
+    clientFilter,
+    clientFilterKey,
+    sort: "-data",
+    pageSize: PAGE_SIZE,
+    enabled: isAdmin || !!colaboradorId,
+  });
+
+  const handleGerarPDF = async () => {
+    setGeneratingPdf(true);
+    try {
+      const allFiltered = await fetchAllFiltered(base44.entities.Atendimento, serverFilters, "-data", 5000);
+      const q = filters.busca?.toLowerCase();
+      const finalList = q
+        ? allFiltered.filter((a) => {
+            const nome = politicoMap[a.politico_id] || "";
+            return [a.assunto, a.descricao, a.responsavel, nome].filter(Boolean).some((v) => v.toLowerCase().includes(q));
+          })
+        : allFiltered;
+      if (!finalList.length) {
+        toast({ title: "Nenhum atendimento para gerar relatório.", variant: "destructive" });
+        return;
+      }
+      gerarRelatorioAtendimentosPDF(finalList, politicoMap, filters);
+      toast({ title: "Relatório PDF gerado com sucesso!" });
+    } catch {
+      toast({ title: "Erro ao gerar relatório", variant: "destructive" });
+    } finally {
+      setGeneratingPdf(false);
+    }
   };
 
-  useEffect(() => {
-    loadData();
-  }, []);
-
-  const handleCreate = async (data) => {
+  const handleCreate = async (formData) => {
     setSubmitting(true);
     try {
-      await base44.entities.Atendimento.create(data);
+      await base44.entities.Atendimento.create(formData);
       toast({ title: "Atendimento registrado com sucesso!" });
       setDialogOpen(false);
-      loadData();
-    } catch (err) {
+      queryClient.invalidateQueries({ queryKey: ["atendimentos"] });
+    } catch {
       toast({ title: "Erro ao registrar atendimento", variant: "destructive" });
     } finally {
       setSubmitting(false);
     }
   };
 
-  const filtered = atendimentos.filter((a) => {
-    if (filters.busca) {
-      const q = filters.busca.toLowerCase();
-      const nome = politicoMap[a.politico_id] || "";
-      if (![a.assunto, a.descricao, a.responsavel, nome].filter(Boolean).some((v) => v.toLowerCase().includes(q))) return false;
-    }
-    if (filters.tipo && a.tipo !== filters.tipo) return false;
-    if (filters.status && a.status !== filters.status) return false;
-    return true;
-  });
+  const handleChanged = () => queryClient.invalidateQueries({ queryKey: ["atendimentos"] });
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 lg:px-8">
@@ -92,13 +113,13 @@ export default function Atendimentos() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Atendimentos</h1>
           <p className="text-sm text-muted-foreground">
-            {loading ? "Carregando..." : `${filtered.length} de ${atendimentos.length} atendimento(s)`}
+            {isLoading ? "Carregando..." : `${total} atendimento(s)`}
           </p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" onClick={handleGerarPDF} disabled={loading}>
+          <Button variant="outline" onClick={handleGerarPDF} disabled={generatingPdf || isLoading}>
             <FileDown className="h-4 w-4 mr-1" />
-            Relatório PDF
+            {generatingPdf ? "Gerando..." : "Relatório PDF"}
           </Button>
           <Button onClick={() => setDialogOpen(true)}>
             <Plus className="h-4 w-4 mr-1" />
@@ -140,12 +161,31 @@ export default function Atendimentos() {
         </div>
       </div>
 
-      {loading ? (
+      {isLoading ? (
         <div className="flex items-center justify-center py-20">
           <div className="h-8 w-8 border-4 border-muted border-t-primary rounded-full animate-spin" />
         </div>
+      ) : total === 0 ? (
+        <div className="rounded-xl border border-dashed border-border py-12 text-center">
+          <CalendarCheck className="mx-auto h-8 w-8 text-muted-foreground/40" />
+          <p className="mt-3 text-sm text-muted-foreground">Nenhum atendimento registrado.</p>
+        </div>
       ) : (
-        <AtendimentoList atendimentos={filtered} politicoMap={politicoMap} showPoliticoName onChanged={loadData} />
+        <>
+          {isFetching && (
+            <div className="mb-3 flex justify-end">
+              <span className="text-xs text-muted-foreground">Atualizando...</span>
+            </div>
+          )}
+          <AtendimentoList atendimentos={data} politicoMap={politicoMap} showPoliticoName onChanged={handleChanged} />
+          <ListPagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPageChange={setPage}
+            total={total}
+            pageSize={PAGE_SIZE}
+          />
+        </>
       )}
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>

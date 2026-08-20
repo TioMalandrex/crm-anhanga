@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { DragDropContext, Droppable } from "@hello-pangea/dnd";
 import { base44 } from "@/api/base44Client";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ETAPAS_FUNIL } from "@/lib/constants";
 import { useToast } from "@/components/ui/use-toast";
 import KanbanCard from "@/components/kanban/KanbanCard";
@@ -8,10 +9,10 @@ import KanbanDrawer from "@/components/kanban/KanbanDrawer";
 import AddDealDialog from "@/components/kanban/AddDealDialog";
 import StatusManagerDialog from "@/components/kanban/StatusManagerDialog";
 import { useUserDataScope } from "@/lib/useUserDataScope";
+import { useCachedAll, useCachedFiltered } from "@/lib/useCachedQuery";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Plus, Settings2 } from "lucide-react";
-import { fetchAll, fetchAllFiltered } from "@/lib/entityPagination";
 
 const formatCurrency = (v) =>
   new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(v || 0);
@@ -22,7 +23,6 @@ export default function Kanban() {
   const [camaras, setCamaras] = useState([]);
   const [atendimentos, setAtendimentos] = useState([]);
   const [colaboradores, setColaboradores] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [selectedPolitico, setSelectedPolitico] = useState(null);
   const [selectedCamara, setSelectedCamara] = useState(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -32,6 +32,7 @@ export default function Kanban() {
   const [statusManagerOpen, setStatusManagerOpen] = useState(false);
   const { toast } = useToast();
   const { isAdmin, colaboradorId } = useUserDataScope();
+  const queryClient = useQueryClient();
 
   const loadDealStatuses = useCallback(() => {
     base44.entities.DealStatus.list("ordem", 100)
@@ -43,40 +44,41 @@ export default function Kanban() {
     loadDealStatuses();
   }, [loadDealStatuses]);
 
-  useEffect(() => {
-    const politicosPromise = fetchAll(base44.entities.Politico, "-created_date");
-    const camarasPromise = fetchAll(base44.entities.Camara, "-created_date");
+  const dealsServerFilter = isAdmin
+    ? (colaboradorFilter === "all" ? {} : { colaborador_id: colaboradorFilter })
+    : { colaborador_id: colaboradorId };
+  const atendimentosServerFilter = isAdmin ? {} : { colaborador_id: colaboradorId };
 
-    let dealsPromise;
-    if (isAdmin) {
-      dealsPromise = colaboradorFilter === "all"
-        ? fetchAll(base44.entities.Deal, "-created_date")
-        : fetchAllFiltered(base44.entities.Deal, { colaborador_id: colaboradorFilter }, "-created_date");
-    } else {
-      dealsPromise = fetchAllFiltered(base44.entities.Deal, { colaborador_id: colaboradorId }, "-created_date");
-    }
+  const politicosQuery = useCachedAll({ entity: base44.entities.Politico, queryKey: "politicos", sort: "nome" });
+  const camarasQuery = useCachedAll({ entity: base44.entities.Camara, queryKey: "camaras", sort: "nome" });
+  const dealsQuery = useCachedFiltered({
+    entity: base44.entities.Deal,
+    queryKey: "deals",
+    filters: dealsServerFilter,
+    sort: "-created_date",
+    enabled: isAdmin || !!colaboradorId,
+  });
+  const atendimentosQuery = useCachedFiltered({
+    entity: base44.entities.Atendimento,
+    queryKey: "atendimentos",
+    filters: atendimentosServerFilter,
+    sort: "-data",
+    enabled: isAdmin || !!colaboradorId,
+  });
+  const colaboradoresQuery = useQuery({
+    queryKey: ["colaboradores"],
+    queryFn: () => base44.entities.Colaborador.list("nome_completo", 100),
+    enabled: isAdmin,
+    staleTime: 60000,
+  });
 
-    const atendimentosPromise = isAdmin
-      ? fetchAll(base44.entities.Atendimento, "-data")
-      : fetchAllFiltered(base44.entities.Atendimento, { colaborador_id: colaboradorId }, "-data");
+  useEffect(() => { setPoliticos(politicosQuery.data || []); }, [politicosQuery.data]);
+  useEffect(() => { setCamaras(camarasQuery.data || []); }, [camarasQuery.data]);
+  useEffect(() => { setDeals(dealsQuery.data || []); }, [dealsQuery.data]);
+  useEffect(() => { setAtendimentos(atendimentosQuery.data || []); }, [atendimentosQuery.data]);
+  useEffect(() => { setColaboradores(colaboradoresQuery.data || []); }, [colaboradoresQuery.data]);
 
-    const colaboradoresPromise = isAdmin
-      ? base44.entities.Colaborador.list("nome_completo", 100)
-      : Promise.resolve([]);
-
-    Promise.all([politicosPromise, camarasPromise, dealsPromise, atendimentosPromise, colaboradoresPromise])
-      .then(([p, cam, d, a, c]) => {
-        setPoliticos(p);
-        setCamaras(cam);
-        setDeals(d);
-        setAtendimentos(a);
-        setColaboradores(c);
-      })
-      .catch(() => {
-        toast({ title: "Erro ao carregar dados do Kanban", variant: "destructive" });
-      })
-      .finally(() => setLoading(false));
-  }, [isAdmin, colaboradorId, colaboradorFilter]);
+  const loading = politicosQuery.isLoading || camarasQuery.isLoading || dealsQuery.isLoading || atendimentosQuery.isLoading;
 
   const politicoMap = useMemo(() => {
     const map = {};
@@ -127,12 +129,15 @@ export default function Kanban() {
       prev.map((d) => (d.id === draggableId ? { ...d, etapa_funil: newEtapa } : d))
     );
 
-    base44.entities.Deal.update(draggableId, { etapa_funil: newEtapa }).catch(() => {
-      setDeals((prev) =>
-        prev.map((d) => (d.id === draggableId ? { ...d, etapa_funil: oldEtapa } : d))
-      );
-      toast({ title: "Erro ao mover card", variant: "destructive" });
-    });
+    base44.entities.Deal.update(draggableId, { etapa_funil: newEtapa })
+      .then(() => queryClient.invalidateQueries({ queryKey: ["deals"] }))
+      .catch(() => {
+        setDeals((prev) =>
+          prev.map((d) => (d.id === draggableId ? { ...d, etapa_funil: oldEtapa } : d))
+        );
+        queryClient.invalidateQueries({ queryKey: ["deals"] });
+        toast({ title: "Erro ao mover card", variant: "destructive" });
+      });
   };
 
   const handleCardClick = (deal) => {
@@ -157,15 +162,19 @@ export default function Kanban() {
     setDeals((prev) =>
       prev.map((d) => (d.id === dealId ? { ...d, ...data } : d))
     );
-    base44.entities.Deal.update(dealId, data).catch(() => {
-      toast({ title: "Erro ao atualizar deal", variant: "destructive" });
-    });
+    base44.entities.Deal.update(dealId, data)
+      .then(() => queryClient.invalidateQueries({ queryKey: ["deals"] }))
+      .catch(() => {
+        toast({ title: "Erro ao atualizar deal", variant: "destructive" });
+        queryClient.invalidateQueries({ queryKey: ["deals"] });
+      });
   };
 
   const handleDealDelete = (dealId) => {
     base44.entities.Deal.delete(dealId)
       .then(() => {
         setDeals((prev) => prev.filter((d) => d.id !== dealId));
+        queryClient.invalidateQueries({ queryKey: ["deals"] });
         toast({ title: "Deal removido do seu Kanban" });
       })
       .catch(() => {
@@ -176,6 +185,7 @@ export default function Kanban() {
   const handleNewAtendimento = async (data) => {
     const created = await base44.entities.Atendimento.create(data);
     setAtendimentos((prev) => [created, ...prev]);
+    queryClient.invalidateQueries({ queryKey: ["atendimentos"] });
     toast({ title: "Atendimento registrado com sucesso!" });
     return created;
   };
@@ -196,6 +206,7 @@ export default function Kanban() {
           }))
         );
         setDeals((prev) => [...created, ...prev]);
+        queryClient.invalidateQueries({ queryKey: ["deals"] });
         toast({ title: `${created.length} ${deal_type === "camara" ? "câmara(s)" : "político(s)"} adicionado(s) ao Kanban!` });
       } catch {
         toast({ title: "Erro ao adicionar em massa", variant: "destructive" });
@@ -207,6 +218,7 @@ export default function Kanban() {
       colaborador_id: colaboradorId,
     });
     setDeals((prev) => [created, ...prev]);
+    queryClient.invalidateQueries({ queryKey: ["deals"] });
     toast({ title: `${data.deal_type === "camara" ? "Câmara" : "Político"} adicionado ao seu Kanban!` });
   };
 

@@ -1,5 +1,5 @@
 // Helper to fetch all records via pagination (SDK max 5000 per request)
-export async function fetchAll(entity, sort = "-created_date", pageSize = 2000) {
+export async function fetchAll(entity, sort = "-created_date", pageSize = 5000) {
   let skip = 0;
   let all = [];
   while (true) {
@@ -11,7 +11,7 @@ export async function fetchAll(entity, sort = "-created_date", pageSize = 2000) 
   return all;
 }
 
-export async function fetchAllFiltered(entity, query, sort = "-created_date", pageSize = 2000) {
+export async function fetchAllFiltered(entity, query, sort = "-created_date", pageSize = 5000) {
   let skip = 0;
   let all = [];
   while (true) {

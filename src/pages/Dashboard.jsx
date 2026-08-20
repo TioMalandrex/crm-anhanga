@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -8,41 +8,38 @@ import { base44 } from "@/api/base44Client";
 import { REGIOES, NIVEIS_INTERESSE } from "@/lib/constants";
 import { calcularStatusPolitico } from "@/lib/politicoUtils";
 import { useUserDataScope } from "@/lib/useUserDataScope";
+import { useCachedAll, useCachedFiltered } from "@/lib/useCachedQuery";
 import AtendimentoList from "@/components/atendimentos/AtendimentoList";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import ComercialTab from "@/components/dashboard/ComercialTab";
-import { fetchAll, fetchAllFiltered } from "@/lib/entityPagination";
 
 const COLORS = ['#16a34a', '#ea580c', '#dc2626', '#9ca3af'];
 
 export default function Dashboard() {
-  const [politicos, setPoliticos] = useState([]);
-  const [atendimentos, setAtendimentos] = useState([]);
-  const [deals, setDeals] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [politicoMap, setPoliticoMap] = useState({});
-
   const { isAdmin, colaboradorId } = useUserDataScope();
 
-  useEffect(() => {
-    // Políticos são base compartilhada (leitura para todos) — sempre carrega todos
-    const politicosPromise = fetchAll(base44.entities.Politico, "-created_date");
-    // Atendimentos são dados operacionais — filtrados por colaborador para usuários comuns
-    const atendimentosPromise = isAdmin
-      ? fetchAll(base44.entities.Atendimento, "-data")
-      : fetchAllFiltered(base44.entities.Atendimento, { colaborador_id: colaboradorId }, "-data");
-    const dealsPromise = isAdmin
-      ? fetchAll(base44.entities.Deal, "-created_date")
-      : fetchAllFiltered(base44.entities.Deal, { colaborador_id: colaboradorId }, "-created_date");
-    Promise.all([politicosPromise, atendimentosPromise, dealsPromise])
-      .then(([p, a, d]) => {
-        setPoliticos(p);
-        setAtendimentos(a);
-        setDeals(d);
-        setPoliticoMap(Object.fromEntries(p.map((x) => [x.id, x.nome])));
-      })
-      .finally(() => setLoading(false));
-  }, [isAdmin, colaboradorId]);
+  const politicosQuery = useCachedAll({ entity: base44.entities.Politico, queryKey: "politicos", sort: "nome" });
+  const atendimentosQuery = useCachedFiltered({
+    entity: base44.entities.Atendimento,
+    queryKey: "atendimentos",
+    filters: isAdmin ? {} : { colaborador_id: colaboradorId },
+    sort: "-data",
+    enabled: isAdmin || !!colaboradorId,
+  });
+  const dealsQuery = useCachedFiltered({
+    entity: base44.entities.Deal,
+    queryKey: "deals",
+    filters: isAdmin ? {} : { colaborador_id: colaboradorId },
+    sort: "-created_date",
+    enabled: isAdmin || !!colaboradorId,
+  });
+
+  const politicos = politicosQuery.data || [];
+  const atendimentos = atendimentosQuery.data || [];
+  const deals = dealsQuery.data || [];
+  const loading = politicosQuery.isLoading || atendimentosQuery.isLoading || dealsQuery.isLoading;
+
+  const politicoMap = useMemo(() => Object.fromEntries(politicos.map((x) => [x.id, x.nome])), [politicos]);
 
   if (loading) {
     return (
