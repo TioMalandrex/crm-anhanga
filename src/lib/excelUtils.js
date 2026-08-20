@@ -7,7 +7,6 @@ import {
   NIVEIS_INTERESSE,
   STATUS_POLITICO,
   ETAPAS_FUNIL,
-  DEAL_STATUS,
 } from "@/lib/constants";
 
 // ─── Column definitions ────────────────────────────────────────────
@@ -41,8 +40,6 @@ export const POLITICO_COLUMNS = [
   { key: "mandato_fim", label: "Fim do Mandato", required: false, type: "date" },
   { key: "observacoes", label: "Observações", required: false, type: "text" },
   { key: "etapa_funil", label: "Etapa do Funil", required: false, type: "enum", options: ETAPAS_FUNIL },
-  { key: "deal_status", label: "Status do Deal", required: false, type: "enum", options: DEAL_STATUS },
-  { key: "deal_valor", label: "Valor da Negociação (R$)", required: false, type: "number" },
 ];
 
 export const CAMARA_COLUMNS = [
@@ -119,19 +116,19 @@ const POLITICO_EXAMPLES = [
     "João Silva Santos", "Vereador(a)", "PT", "Câmara Municipal de São Paulo", "São Paulo", "SP",
     "Sudeste", "(11) 98765-4321", "joao.silva@camara.sp.gov.br", "Alto", "Ativo", "Automático",
     "", "Carlos Mendes", "Ana Paula", "(11) 91234-5678", "Viaduto do Chá 15", "2025-01-01", "2028-12-31",
-    "Contato inicial realizado", "Contato Feito", "Em andamento", 15000,
+    "Contato inicial realizado", "Contato Feito",
   ],
   [
     "Maria Ferreira Lima", "Deputado(a) Estadual", "PSDB", "Assembleia Legislativa de SP", "Campinas", "SP",
     "Sudeste", "(19) 98123-4567", "maria.lima@alesp.gov.br", "Médio", "Ativo", "Automático",
     "", "Pedro Souza", "", "", "Av. Paulista 2000", "2023-02-01", "2027-01-31",
-    "Reunião marcada", "Demonstração", "Nova", 25000,
+    "Reunião marcada", "Demonstração",
   ],
   [
     "Carlos Eduardo Pereira", "Vereador(a)", "MDB", "Câmara Municipal de Santos", "Santos", "SP",
     "Sudeste", "(13) 97777-6655", "carlos@santos.sp.gov.br", "Não respondeu", "Ativo", "Automático",
     "", "Fernanda Costa", "", "", "Praça Mauá 100", "2025-01-01", "2028-12-31",
-    "Aguardando retorno", "Prospecção", "Nova", "",
+    "Aguardando retorno", "Prospecção",
   ],
 ];
 

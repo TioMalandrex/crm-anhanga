@@ -73,8 +73,6 @@ export default function ImportModal({ open, onClose, entityType, onSuccess }) {
                   deal_type: "politico",
                   colaborador_id: colaboradorId,
                   etapa_funil: valid[i].etapa_funil,
-                  deal_status: valid[i].deal_status || "nova",
-                  deal_valor: valid[i].deal_valor || null,
                 });
                 dealsCreated++;
               }
