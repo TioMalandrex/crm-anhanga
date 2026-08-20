@@ -82,6 +82,7 @@ export default function Usuarios() {
           {users.map((u) => {
             const st = STATUS_CFG[u.status] || STATUS_CFG.pendente;
             const isSelf = u.id === crmUser?.id;
+            const isMaster = u.nome_usuario === 'Admin';
             return (
               <Card key={u.id}>
                 <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -134,10 +135,12 @@ export default function Usuarios() {
                     )}
                     {u.status === 'aprovado' && (
                       <>
-                        <Button size="sm" variant="ghost" className="h-8" onClick={() => setResetUser(u)}>
-                          <KeyRound className="h-3.5 w-3.5 mr-1" />Senha
-                        </Button>
-                        {!isSelf && (
+                        {!isMaster && (
+                          <Button size="sm" variant="ghost" className="h-8" onClick={() => setResetUser(u)}>
+                            <KeyRound className="h-3.5 w-3.5 mr-1" />Senha
+                          </Button>
+                        )}
+                        {!isSelf && !isMaster && (
                           <Button size="sm" variant="ghost" className="h-8 text-destructive" onClick={() => setDeleteUser(u)}>
                             <Trash2 className="h-3.5 w-3.5" />
                           </Button>

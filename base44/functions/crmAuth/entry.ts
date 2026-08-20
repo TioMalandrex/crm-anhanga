@@ -150,10 +150,13 @@ export default async function(req: Request): Promise<Response> {
         if (!nova_senha) {
           return Response.json({ error: 'Nova senha é obrigatória' }, { status: 400 });
         }
+        const target = await svc.entities.Colaborador.get(id);
+        if ((target as any)?.nome_usuario === 'Admin') {
+          return Response.json({ error: 'O administrador master não pode ter a senha alterada' }, { status: 403 });
+        }
         const salt = generateSalt();
         const hash = await hashPassword(nova_senha, salt);
         // Audit trail: record who changed the password and when
-        const target = await svc.entities.Colaborador.get(id);
         const auditNote = `[Senha redefinida por admin ${auth.colaborador_id} em ${new Date().toISOString()}]`;
         const existingObs = (target as any)?.observacoes || '';
         await svc.entities.Colaborador.update(id, {
@@ -167,6 +170,10 @@ export default async function(req: Request): Promise<Response> {
       case 'deleteUser': {
         const auth = await verifyAdminFromToken(svc, token, JWT_SECRET);
         if (!auth.ok) return auth.response;
+        const target = await svc.entities.Colaborador.get(data.id);
+        if ((target as any)?.nome_usuario === 'Admin') {
+          return Response.json({ error: 'O administrador master não pode ser excluído' }, { status: 403 });
+        }
         await svc.entities.Colaborador.delete(data.id);
         return Response.json({ success: true });
       }
