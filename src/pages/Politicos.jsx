@@ -9,6 +9,7 @@ import { calcularStatusPolitico } from "@/lib/politicoUtils";
 import { useUserDataScope } from "@/lib/useUserDataScope";
 import { generateTemplate } from "@/lib/excelUtils";
 import ImportModal from "@/components/importacao/ImportModal";
+import { fetchAll } from "@/lib/entityPagination";
 
 const emptyFilters = { busca: "", cargo: "", regiao: "", estado: "", nivel_interesse: "", partido: "", status: "" };
 
@@ -20,7 +21,7 @@ export default function Politicos() {
   const { isAdmin } = useUserDataScope();
 
   useEffect(() => {
-    base44.entities.Politico.list("nome", 500)
+    fetchAll(base44.entities.Politico, "nome")
       .then(setPoliticos)
       .finally(() => setLoading(false));
   }, []);
@@ -107,7 +108,7 @@ export default function Politicos() {
         entityType="politico"
         onSuccess={() => {
           setLoading(true);
-          base44.entities.Politico.list("nome", 500)
+          fetchAll(base44.entities.Politico, "nome")
             .then(setPoliticos)
             .finally(() => setLoading(false));
         }}

@@ -7,6 +7,7 @@ import { base44 } from "@/api/base44Client";
 import { generateTemplate, exportToExcel } from "@/lib/excelUtils";
 import { useUserDataScope } from "@/lib/useUserDataScope";
 import ImportModal from "@/components/importacao/ImportModal";
+import { fetchAll } from "@/lib/entityPagination";
 
 export default function ImportacaoExportacao() {
   const [modalOpen, setModalOpen] = useState(false);
@@ -24,7 +25,7 @@ export default function ImportacaoExportacao() {
     setExporting(entityType);
     try {
       const entityName = entityType === "camara" ? "Camara" : "Politico";
-      const records = await base44.entities[entityName].list("-created_date", 2000);
+      const records = await fetchAll(base44.entities[entityName], "-created_date");
       exportToExcel(entityType, records);
       toast({
         title: "Exportação concluída",

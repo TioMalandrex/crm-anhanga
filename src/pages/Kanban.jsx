@@ -11,6 +11,7 @@ import { useUserDataScope } from "@/lib/useUserDataScope";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Plus, Settings2 } from "lucide-react";
+import { fetchAll, fetchAllFiltered } from "@/lib/entityPagination";
 
 const formatCurrency = (v) =>
   new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(v || 0);
@@ -41,20 +42,20 @@ export default function Kanban() {
   }, [loadDealStatuses]);
 
   useEffect(() => {
-    const politicosPromise = base44.entities.Politico.list("-created_date", 500);
+    const politicosPromise = fetchAll(base44.entities.Politico, "-created_date");
 
     let dealsPromise;
     if (isAdmin) {
       dealsPromise = colaboradorFilter === "all"
-        ? base44.entities.Deal.list("-created_date", 500)
-        : base44.entities.Deal.filter({ colaborador_id: colaboradorFilter }, "-created_date", 500);
+        ? fetchAll(base44.entities.Deal, "-created_date")
+        : fetchAllFiltered(base44.entities.Deal, { colaborador_id: colaboradorFilter }, "-created_date");
     } else {
-      dealsPromise = base44.entities.Deal.filter({ colaborador_id: colaboradorId }, "-created_date", 500);
+      dealsPromise = fetchAllFiltered(base44.entities.Deal, { colaborador_id: colaboradorId }, "-created_date");
     }
 
     const atendimentosPromise = isAdmin
-      ? base44.entities.Atendimento.list("-data", 500)
-      : base44.entities.Atendimento.filter({ colaborador_id: colaboradorId }, "-data", 500);
+      ? fetchAll(base44.entities.Atendimento, "-data")
+      : fetchAllFiltered(base44.entities.Atendimento, { colaborador_id: colaboradorId }, "-data");
 
     const colaboradoresPromise = isAdmin
       ? base44.entities.Colaborador.list("nome_completo", 100)

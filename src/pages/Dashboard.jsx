@@ -11,6 +11,7 @@ import { useUserDataScope } from "@/lib/useUserDataScope";
 import AtendimentoList from "@/components/atendimentos/AtendimentoList";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import ComercialTab from "@/components/dashboard/ComercialTab";
+import { fetchAll, fetchAllFiltered } from "@/lib/entityPagination";
 
 const COLORS = ['#16a34a', '#ea580c', '#dc2626', '#9ca3af'];
 
@@ -25,14 +26,14 @@ export default function Dashboard() {
 
   useEffect(() => {
     // Políticos são base compartilhada (leitura para todos) — sempre carrega todos
-    const politicosPromise = base44.entities.Politico.list("-created_date", 500);
+    const politicosPromise = fetchAll(base44.entities.Politico, "-created_date");
     // Atendimentos são dados operacionais — filtrados por colaborador para usuários comuns
     const atendimentosPromise = isAdmin
-      ? base44.entities.Atendimento.list("-data", 500)
-      : base44.entities.Atendimento.filter({ colaborador_id: colaboradorId }, "-data", 500);
+      ? fetchAll(base44.entities.Atendimento, "-data")
+      : fetchAllFiltered(base44.entities.Atendimento, { colaborador_id: colaboradorId }, "-data");
     const dealsPromise = isAdmin
-      ? base44.entities.Deal.list("-created_date", 500)
-      : base44.entities.Deal.filter({ colaborador_id: colaboradorId }, "-created_date", 500);
+      ? fetchAll(base44.entities.Deal, "-created_date")
+      : fetchAllFiltered(base44.entities.Deal, { colaborador_id: colaboradorId }, "-created_date");
     Promise.all([politicosPromise, atendimentosPromise, dealsPromise])
       .then(([p, a, d]) => {
         setPoliticos(p);

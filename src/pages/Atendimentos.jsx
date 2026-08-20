@@ -14,6 +14,7 @@ import { gerarRelatorioAtendimentosPDF } from "@/lib/relatorioAtendimentos";
 import AtendimentoList from "@/components/atendimentos/AtendimentoList";
 import AtendimentoForm from "@/components/atendimentos/AtendimentoForm";
 import { useUserDataScope } from "@/lib/useUserDataScope";
+import { fetchAll, fetchAllFiltered } from "@/lib/entityPagination";
 
 export default function Atendimentos() {
   const [atendimentos, setAtendimentos] = useState([]);
@@ -42,11 +43,11 @@ export default function Atendimentos() {
 
   const loadData = () => {
     const atendimentosPromise = isAdmin
-      ? base44.entities.Atendimento.list("-data", 500)
-      : base44.entities.Atendimento.filter({ colaborador_id: colaboradorId }, "-data", 500);
+      ? fetchAll(base44.entities.Atendimento, "-data")
+      : fetchAllFiltered(base44.entities.Atendimento, { colaborador_id: colaboradorId }, "-data");
     const politicosPromise = isAdmin
-      ? base44.entities.Politico.list("nome", 500)
-      : base44.entities.Politico.filter({ colaborador_id: colaboradorId }, "nome", 500);
+      ? fetchAll(base44.entities.Politico, "nome")
+      : fetchAllFiltered(base44.entities.Politico, { colaborador_id: colaboradorId }, "nome");
     Promise.all([atendimentosPromise, politicosPromise])
       .then(([a, p]) => {
         setAtendimentos(a);

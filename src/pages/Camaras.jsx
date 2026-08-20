@@ -11,6 +11,7 @@ import CamaraCard from "@/components/camaras/CamaraCard";
 import { useUserDataScope } from "@/lib/useUserDataScope";
 import { generateTemplate } from "@/lib/excelUtils";
 import ImportModal from "@/components/importacao/ImportModal";
+import { fetchAll } from "@/lib/entityPagination";
 
 const emptyFilters = { busca: "", regiao: "", estado: "" };
 
@@ -22,7 +23,7 @@ export default function Camaras() {
   const { isAdmin } = useUserDataScope();
 
   useEffect(() => {
-    base44.entities.Camara.list("nome", 500)
+    fetchAll(base44.entities.Camara, "nome")
       .then(setCamaras)
       .finally(() => setLoading(false));
   }, []);
@@ -133,7 +134,7 @@ export default function Camaras() {
         entityType="camara"
         onSuccess={() => {
           setLoading(true);
-          base44.entities.Camara.list("nome", 500)
+          fetchAll(base44.entities.Camara, "nome")
             .then(setCamaras)
             .finally(() => setLoading(false));
         }}
