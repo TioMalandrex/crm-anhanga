@@ -13,6 +13,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { Upload, FileSpreadsheet, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { parseExcelFile } from "@/lib/excelUtils";
+import { useUserDataScope } from "@/lib/useUserDataScope";
 
 export default function ImportModal({ open, onClose, entityType, onSuccess }) {
   const [file, setFile] = useState(null);
@@ -20,6 +21,7 @@ export default function ImportModal({ open, onClose, entityType, onSuccess }) {
   const [result, setResult] = useState(null);
   const inputRef = useRef(null);
   const { toast } = useToast();
+  const { colaboradorId } = useUserDataScope();
 
   const entityName = entityType === "camara" ? "Camara" : "Politico";
   const labelSingular = entityType === "camara" ? "Câmara" : "Político";
@@ -49,12 +51,38 @@ export default function ImportModal({ open, onClose, entityType, onSuccess }) {
     try {
       const { valid, errors } = await parseExcelFile(file, entityType);
       let imported = 0;
+      let dealsCreated = 0;
       const importErrors = [];
 
       for (let i = 0; i < valid.length; i++) {
         try {
-          await base44.entities[entityName].create(valid[i]);
+          const created = await base44.entities[entityName].create(valid[i]);
           imported++;
+
+          // Se for político e tiver etapa_funil preenchida, cria Deal no Kanban
+          if (entityType === "politico" && created?.id && valid[i].etapa_funil) {
+            try {
+              // Verifica se já existe Deal para este político+colaborador
+              const existing = await base44.entities.Deal.filter({
+                politico_id: created.id,
+                colaborador_id: colaboradorId,
+              });
+              if (!existing || existing.length === 0) {
+                await base44.entities.Deal.create({
+                  politico_id: created.id,
+                  deal_type: "politico",
+                  colaborador_id: colaboradorId,
+                  etapa_funil: valid[i].etapa_funil,
+                  deal_status: valid[i].deal_status || "nova",
+                  deal_valor: valid[i].deal_valor || null,
+                });
+                dealsCreated++;
+              }
+            } catch (dealErr) {
+              // Deal falhou mas o político foi criado — não bloqueia a importação
+              console.warn("Deal não criado para político", created.id, dealErr);
+            }
+          }
         } catch (err) {
           importErrors.push({
             linha: `Registro ${i + 1}`,
@@ -64,12 +92,15 @@ export default function ImportModal({ open, onClose, entityType, onSuccess }) {
       }
 
       const allErrors = [...errors, ...importErrors];
-      setResult({ imported, total: valid.length, errors: allErrors });
+      setResult({ imported, total: valid.length, dealsCreated, errors: allErrors });
 
       if (imported > 0) {
         toast({
           title: "Importação concluída",
-          description: `${imported} ${labelPlural.toLowerCase()} importado(s) com sucesso.`,
+          description:
+            dealsCreated > 0
+              ? `${imported} ${labelPlural.toLowerCase()} importado(s) — ${dealsCreated} adicionado(s) ao Kanban.`
+              : `${imported} ${labelPlural.toLowerCase()} importado(s) com sucesso.`,
         });
         onSuccess?.();
       }
@@ -119,6 +150,7 @@ export default function ImportModal({ open, onClose, entityType, onSuccess }) {
               <CheckCircle2 className="h-5 w-5 text-green-600 shrink-0" />
               <span className="text-sm font-medium text-green-800">
                 {result.imported} {labelPlural.toLowerCase()} importado(s) com sucesso
+                {result.dealsCreated > 0 && ` — ${result.dealsCreated} no Kanban`}
               </span>
             </div>
             {result.errors.length > 0 && (
