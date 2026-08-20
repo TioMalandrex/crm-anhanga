@@ -63,22 +63,19 @@ export default async function(req: Request): Promise<Response> {
       }
 
       case 'processJobBatch': {
-        // Find active running job
-        let jobs = await svc.entities.PopulateJob.filter({ status: 'running' }, '-created_date', 1);
-
-        // If none running, check for stale 'processing' jobs (crash recovery — >10 min)
-        if (!jobs || jobs.length === 0) {
-          const processingJobs = await svc.entities.PopulateJob.filter({ status: 'processing' }, '-created_date', 5);
-          const now = Date.now();
-          const stale = (processingJobs || []).find((j) => {
-            const updated = new Date(j.updated_date).getTime();
-            return (now - updated) > 600000;
-          });
-          if (stale) {
-            await svc.entities.PopulateJob.update(stale.id, { status: 'running' });
-            jobs = [stale];
-          }
+        // Always recover stale 'processing' jobs first (crash recovery — >10 min)
+        const processingJobs = await svc.entities.PopulateJob.filter({ status: 'processing' }, '-created_date', 5);
+        const now = Date.now();
+        const stale = (processingJobs || []).find((j) => {
+          const updated = new Date(j.updated_date).getTime();
+          return (now - updated) > 600000;
+        });
+        if (stale) {
+          await svc.entities.PopulateJob.update(stale.id, { status: 'running' });
         }
+
+        // Find active running job (oldest first — FIFO queue)
+        let jobs = await svc.entities.PopulateJob.filter({ status: 'running' }, 'created_date', 1);
 
         if (!jobs || jobs.length === 0) {
           return Response.json({ status: 'no_active_job' });
