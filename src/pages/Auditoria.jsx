@@ -39,7 +39,7 @@ export default function Auditoria() {
     }
     const headers = ['Data', 'Colaborador', 'Evento', 'Entidade', 'Ação', 'Mudanças'];
     const rows = logs.map((l) => [
-      new Date(l.created_date).toLocaleString('pt-BR'),
+      new Date(l.created_date).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }),
       l.colaborador_nome || '',
       l.event_type || '',
       l.entity_type || '',

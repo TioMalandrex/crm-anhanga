@@ -16,7 +16,7 @@ const iconMap = { Users, Phone, Mail, MessageCircle, MapPin, Handshake, MoreHori
 function formatDate(iso) {
   if (!iso) return "—";
   const d = new Date(iso);
-  return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  return d.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
 export default function AtendimentoList({ atendimentos, politicoMap = {}, showPoliticoName = false, onChanged }) {

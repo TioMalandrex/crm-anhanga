@@ -11,6 +11,7 @@ const formatData = (iso) => {
   const d = new Date(iso);
   if (isNaN(d.getTime())) return iso;
   return d.toLocaleString("pt-BR", {
+    timeZone: "America/Sao_Paulo",
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
@@ -52,7 +53,7 @@ export function gerarRelatorioAtendimentosPDF(atendimentos, politicoMap, filtros
   doc.text("Relatório de Atendimentos", margin, 50);
   doc.setFontSize(9);
   doc.text(
-    `Gerado em ${new Date().toLocaleString("pt-BR")}`,
+    `Gerado em ${new Date().toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}`,
     pageW - margin,
     32,
     { align: "right" }

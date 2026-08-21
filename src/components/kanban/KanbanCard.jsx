@@ -12,7 +12,7 @@ const formatCurrency = (v) =>
   new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(v || 0);
 
 const formatDate = (iso) =>
-  iso ? new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) : "—";
+  iso ? new Date(iso).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" }) : "—";
 
 function hexToRgba(hex, alpha = 0.15) {
   if (!hex || !hex.startsWith("#")) return `rgba(148, 163, 184, ${alpha})`;
