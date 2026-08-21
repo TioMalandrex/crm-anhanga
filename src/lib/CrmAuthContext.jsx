@@ -43,6 +43,24 @@ export const CrmAuthProvider = ({ children }) => {
     setCrmToken(null);
   };
 
+  // Heartbeat: ping every 60s while logged in to track active session
+  useEffect(() => {
+    if (!crmUser || !crmToken) return;
+    const beat = () => {
+      base44.functions.invoke('crmAuth', { action: 'heartbeat', _token: crmToken }).catch(() => {});
+    };
+    beat(); // immediate
+    const interval = setInterval(beat, 60000);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') beat();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [crmUser, crmToken]);
+
   // Wraps base44.functions.invoke with automatic JWT token injection
   const crmInvoke = async (functionName, payload) => {
     return base44.functions.invoke(functionName, { ...payload, _token: crmToken });

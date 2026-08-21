@@ -1,6 +1,7 @@
 import React from 'react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
+import OnlineIndicator from '@/components/OnlineIndicator';
 
 const EVENT_TYPES = [
   { value: 'all', label: 'Todos os eventos' },
@@ -37,7 +38,12 @@ export default function AuditFilters({ filters, onChange, colaboradores }) {
             <SelectContent>
               <SelectItem value="all">Todos</SelectItem>
               {colaboradores.map((c) => (
-                <SelectItem key={c.id} value={c.id}>{c.nome}</SelectItem>
+                <SelectItem key={c.id} value={c.id}>
+                  <span className="flex items-center gap-2">
+                    <OnlineIndicator lastSeen={c.last_seen} />
+                    {c.nome}
+                  </span>
+                </SelectItem>
               ))}
             </SelectContent>
           </Select>

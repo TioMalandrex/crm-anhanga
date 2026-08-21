@@ -73,6 +73,7 @@ export default async function(req: Request): Promise<Response> {
           JWT_SECRET
         );
         resetAttempts(nome_usuario);
+        await svc.entities.Colaborador.update(user.id, { last_seen: new Date().toISOString() }).catch(() => {});
         await logAudit(svc, { colaborador_id: user.id, colaborador_nome: user.nome_completo || user.nome_usuario, event_type: 'login', entity_type: 'sessao', action: 'login', ip: extractIP(req) });
         return Response.json({ user: sanitize(user), token: jwt });
       }
@@ -182,9 +183,17 @@ export default async function(req: Request): Promise<Response> {
         return Response.json({ success: true });
       }
 
+      case 'heartbeat': {
+        const auth = await verifyUserFromToken(svc, token, JWT_SECRET);
+        if (!auth.ok) return auth.response;
+        await svc.entities.Colaborador.update(auth.colaborador_id, { last_seen: new Date().toISOString() });
+        return Response.json({ success: true });
+      }
+
       case 'logout': {
         const auth = await verifyUserFromToken(svc, token, JWT_SECRET);
         if (auth.ok) {
+          await svc.entities.Colaborador.update(auth.colaborador_id, { last_seen: null }).catch(() => {});
           await logAudit(svc, { colaborador_id: auth.colaborador_id, colaborador_nome: auth.colaborador.nome_completo || auth.colaborador.nome_usuario, event_type: 'logout', entity_type: 'sessao', action: 'logout', ip: extractIP(req) });
         }
         return Response.json({ success: true });

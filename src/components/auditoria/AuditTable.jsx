@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { LogIn, LogOut, AlertCircle, Plus, Pencil, Trash2, ArrowRightLeft, Eye, Download, FileText, ChevronDown, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import OnlineIndicator from '@/components/OnlineIndicator';
 
 const eventConfig = {
   login: { icon: LogIn, color: 'text-green-600', bg: 'bg-green-100', label: 'Login' },
@@ -18,8 +19,13 @@ const eventConfig = {
 const formatDateTime = (date) =>
   new Date(date).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
-export default function AuditTable({ logs }) {
+export default function AuditTable({ logs, colaboradores = [] }) {
   const [expanded, setExpanded] = useState(null);
+  const colabMap = React.useMemo(() => {
+    const m = {};
+    colaboradores.forEach((c) => { m[c.id] = c.last_seen; });
+    return m;
+  }, [colaboradores]);
 
   return (
     <div className="rounded-xl border border-border overflow-x-auto scrollbar-thin">
@@ -43,7 +49,12 @@ export default function AuditTable({ logs }) {
               <React.Fragment key={key}>
                 <tr className="hover:bg-muted/30 transition-colors">
                   <td className="px-4 py-3 text-sm text-muted-foreground whitespace-nowrap">{formatDateTime(log.created_date)}</td>
-                  <td className="px-4 py-3 text-sm font-medium">{log.colaborador_nome || '—'}</td>
+                  <td className="px-4 py-3 text-sm font-medium">
+                    <span className="flex items-center gap-2">
+                      <OnlineIndicator lastSeen={colabMap[log.colaborador_id]} />
+                      {log.colaborador_nome || '—'}
+                    </span>
+                  </td>
                   <td className="px-4 py-3">
                     <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium', cfg.bg, cfg.color)}>
                       <cfg.icon className="h-3.5 w-3.5" />

@@ -99,7 +99,7 @@ export default function Auditoria() {
         </div>
       ) : (
         <>
-          <AuditTable logs={logs} />
+          <AuditTable logs={logs} colaboradores={colaboradores} />
           <ListPagination
             currentPage={currentPage}
             totalPages={totalPages}

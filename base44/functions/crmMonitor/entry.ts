@@ -76,7 +76,7 @@ export default async function(req: Request): Promise<Response> {
           : allAtendimentos;
 
         const now = Date.now();
-        const fiveMinAgo = now - 5 * 60 * 1000;
+        const fiveMinAgo = now - 3 * 60 * 1000;
 
         const stats = activeColabs.map((colab: any) => {
           const colabId = colab.id;
@@ -104,9 +104,9 @@ export default async function(req: Request): Promise<Response> {
           );
           const lastLogin = loginEvents.length > 0 ? loginEvents[0].created_date : null;
 
-          const recentActivity = auditLogs.some((l: any) =>
-            l.colaborador_id === colabId && new Date(l.created_date).getTime() >= fiveMinAgo
-          );
+          const recentActivity = colab.last_seen
+            ? new Date(colab.last_seen).getTime() >= fiveMinAgo
+            : false;
 
           return {
             id: colab.id,
@@ -114,6 +114,7 @@ export default async function(req: Request): Promise<Response> {
             nome_usuario: colab.nome_usuario,
             role: colab.role,
             status: colab.status,
+            lastSeen: colab.last_seen || null,
             dealsAtivos: activeDeals.length,
             dealsByEtapa,
             pipelineValor,
@@ -250,7 +251,7 @@ export default async function(req: Request): Promise<Response> {
       // ==================== COLABORADORES LIST ====================
       case 'getColaboradores': {
         const colaboradores = await fetchAll(svc, 'Colaborador', 'nome_completo');
-        return Response.json({ colaboradores: colaboradores.map((c: any) => ({ id: c.id, nome: c.nome_completo || c.nome_usuario, nome_usuario: c.nome_usuario, role: c.role })) });
+        return Response.json({ colaboradores: colaboradores.map((c: any) => ({ id: c.id, nome: c.nome_completo || c.nome_usuario, nome_usuario: c.nome_usuario, role: c.role, last_seen: c.last_seen || null })) });
       }
 
       // ==================== AUDIT LOG ====================

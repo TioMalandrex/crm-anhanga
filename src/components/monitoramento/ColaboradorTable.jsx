@@ -3,6 +3,7 @@ import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from '@
 import { Badge } from '@/components/ui/badge';
 import { ChevronUp, ChevronDown, ChevronsUpDown } from 'lucide-react';
 import { ETAPAS_FUNIL } from '@/lib/constants';
+import OnlineIndicator from '@/components/OnlineIndicator';
 
 const formatCurrency = (v) => (v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 0 });
 
@@ -89,7 +90,7 @@ export default function ColaboradorTable({ stats, onSelect, selectedId }) {
             >
               <TableCell>
                 <div className="flex items-center gap-2">
-                  <span className={`h-2 w-2 rounded-full shrink-0 ${s.recentActivity ? 'bg-green-500' : 'bg-muted-foreground/30'}`} />
+                  <OnlineIndicator lastSeen={s.lastSeen} />
                   <div>
                     <p className="font-medium">{s.nome}</p>
                     <Badge variant="outline" className="text-xs font-normal">{roleLabels[s.role] || s.role}</Badge>

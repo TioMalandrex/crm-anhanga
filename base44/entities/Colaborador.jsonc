@@ -43,6 +43,11 @@
       "title": "Status",
       "default": "pendente"
     },
+    "last_seen": {
+      "type": "string",
+      "format": "date-time",
+      "title": "\u00daltima Atividade (Heartbeat)"
+    },
     "observacoes": {
       "type": "string",
       "title": "Observa\u00e7\u00f5es (Auditoria)"
