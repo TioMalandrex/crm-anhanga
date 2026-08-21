@@ -33,6 +33,11 @@ export const CrmAuthProvider = ({ children }) => {
   };
 
   const crmLogout = () => {
+    try {
+      if (crmToken) {
+        base44.functions.invoke('crmAuth', { action: 'logout', _token: crmToken }).catch(() => {});
+      }
+    } catch {}
     localStorage.removeItem(SESSION_KEY);
     setCrmUser(null);
     setCrmToken(null);

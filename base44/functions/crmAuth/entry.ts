@@ -1,10 +1,11 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 import {
   signJWT, hashPassword, generateSalt, generateRandomPassword,
-  sanitize, verifyAdminFromToken,
+  sanitize, verifyAdminFromToken, verifyUserFromToken,
   isRateLimited, recordFailedAttempt, resetAttempts,
   PBKDF2_ITERATIONS
 } from '../../shared/crmAuthUtils.ts';
+import { logAudit, extractIP } from '../../shared/auditUtils.ts';
 
 const JWT_SECRET = process.env.CRM_JWT_SECRET || 'dev-fallback-change-in-prod';
 const VALID_ROLES = ['admin', 'gestor', 'user'];
@@ -49,6 +50,7 @@ export default async function(req: Request): Promise<Response> {
         const users = await svc.entities.Colaborador.filter({ nome_usuario }, undefined, 1);
         if (!users || users.length === 0) {
           recordFailedAttempt(nome_usuario);
+          await logAudit(svc, { colaborador_id: '', colaborador_nome: nome_usuario, event_type: 'login_failed', entity_type: 'sessao', action: 'login', ip: extractIP(req) });
           return Response.json({ error: 'Usuário ou senha inválidos' }, { status: 401 });
         }
         const user = users[0];
@@ -56,6 +58,7 @@ export default async function(req: Request): Promise<Response> {
         const hash = await hashPassword(senha, user.senha_salt, PBKDF2_ITERATIONS);
         if (hash !== user.senha_hash) {
           recordFailedAttempt(nome_usuario);
+          await logAudit(svc, { colaborador_id: user.id, colaborador_nome: user.nome_completo || user.nome_usuario, event_type: 'login_failed', entity_type: 'sessao', action: 'login', ip: extractIP(req) });
           return Response.json({ error: 'Usuário ou senha inválidos' }, { status: 401 });
         }
         if (user.status === 'pendente') {
@@ -70,6 +73,7 @@ export default async function(req: Request): Promise<Response> {
           JWT_SECRET
         );
         resetAttempts(nome_usuario);
+        await logAudit(svc, { colaborador_id: user.id, colaborador_nome: user.nome_completo || user.nome_usuario, event_type: 'login', entity_type: 'sessao', action: 'login', ip: extractIP(req) });
         return Response.json({ user: sanitize(user), token: jwt });
       }
 
@@ -175,6 +179,14 @@ export default async function(req: Request): Promise<Response> {
           return Response.json({ error: 'O administrador master não pode ser excluído' }, { status: 403 });
         }
         await svc.entities.Colaborador.delete(data.id);
+        return Response.json({ success: true });
+      }
+
+      case 'logout': {
+        const auth = await verifyUserFromToken(svc, token, JWT_SECRET);
+        if (auth.ok) {
+          await logAudit(svc, { colaborador_id: auth.colaborador_id, colaborador_nome: auth.colaborador.nome_completo || auth.colaborador.nome_usuario, event_type: 'logout', entity_type: 'sessao', action: 'logout', ip: extractIP(req) });
+        }
         return Response.json({ success: true });
       }
 

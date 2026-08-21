@@ -1,0 +1,62 @@
+{
+  "name": "AuditLog",
+  "type": "object",
+  "properties": {
+    "colaborador_id": {
+      "type": "string",
+      "title": "Colaborador"
+    },
+    "colaborador_nome": {
+      "type": "string",
+      "title": "Nome do Colaborador"
+    },
+    "event_type": {
+      "type": "string",
+      "enum": [
+        "login",
+        "logout",
+        "login_failed",
+        "create",
+        "update",
+        "delete",
+        "deal_moved"
+      ],
+      "title": "Tipo de Evento"
+    },
+    "entity_type": {
+      "type": "string",
+      "title": "Tipo de Entidade"
+    },
+    "entity_id": {
+      "type": "string",
+      "title": "ID da Entidade"
+    },
+    "entity_name": {
+      "type": "string",
+      "title": "Nome da Entidade"
+    },
+    "action": {
+      "type": "string",
+      "title": "A\u00e7\u00e3o"
+    },
+    "changes": {
+      "type": "string",
+      "title": "Mudan\u00e7as (JSON)"
+    },
+    "ip": {
+      "type": "string",
+      "title": "IP"
+    }
+  },
+  "required": [
+    "colaborador_id",
+    "event_type",
+    "entity_type"
+  ],
+  "rls": {
+    "create": null,
+    "read": null,
+    "update": null,
+    "delete": null
+  }
+}

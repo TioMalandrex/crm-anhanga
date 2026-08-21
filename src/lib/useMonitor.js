@@ -1,0 +1,39 @@
+import { useQuery } from '@tanstack/react-query';
+import { useCrmAuth } from './CrmAuthContext';
+
+export function useMonitorDashboard(period) {
+  const { crmInvoke } = useCrmAuth();
+  return useQuery({
+    queryKey: ['monitorDashboard', period],
+    queryFn: async () => {
+      const res = await crmInvoke('crmMonitor', { action: 'getDashboard', period });
+      return res.data;
+    },
+    staleTime: 30000,
+  });
+}
+
+export function useMonitorColaboradorDetail(colaborador_id, period, enabled = true) {
+  const { crmInvoke } = useCrmAuth();
+  return useQuery({
+    queryKey: ['monitorDetail', colaborador_id, period],
+    queryFn: async () => {
+      const res = await crmInvoke('crmMonitor', { action: 'getColaboradorDetail', colaborador_id, period });
+      return res.data;
+    },
+    enabled: !!colaborador_id && enabled,
+    staleTime: 30000,
+  });
+}
+
+export function useMonitorAuditLog(filters, page = 1) {
+  const { crmInvoke } = useCrmAuth();
+  return useQuery({
+    queryKey: ['monitorAudit', filters, page],
+    queryFn: async () => {
+      const res = await crmInvoke('crmMonitor', { action: 'getAuditLog', ...filters, page });
+      return res.data;
+    },
+    staleTime: 30000,
+  });
+}
