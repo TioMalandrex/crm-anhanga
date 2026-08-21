@@ -9,7 +9,8 @@ export function useMonitorDashboard(period) {
       const res = await crmInvoke('crmMonitor', { action: 'getDashboard', period });
       return res.data;
     },
-    staleTime: 30000,
+    staleTime: 15000,
+    refetchInterval: 30000,
   });
 }
 

@@ -76,7 +76,7 @@ export default async function(req: Request): Promise<Response> {
           : allAtendimentos;
 
         const now = Date.now();
-        const dayAgo = now - 24 * 60 * 60 * 1000;
+        const fiveMinAgo = now - 5 * 60 * 1000;
 
         const stats = activeColabs.map((colab: any) => {
           const colabId = colab.id;
@@ -105,7 +105,7 @@ export default async function(req: Request): Promise<Response> {
           const lastLogin = loginEvents.length > 0 ? loginEvents[0].created_date : null;
 
           const recentActivity = auditLogs.some((l: any) =>
-            l.colaborador_id === colabId && new Date(l.created_date).getTime() >= dayAgo
+            l.colaborador_id === colabId && new Date(l.created_date).getTime() >= fiveMinAgo
           );
 
           return {
