@@ -1,14 +1,17 @@
 import React from 'react';
-import { LogIn, LogOut, AlertCircle, Plus, Pencil, Trash2, ArrowRightLeft } from 'lucide-react';
+import { LogIn, LogOut, AlertCircle, Plus, Pencil, Trash2, ArrowRightLeft, Eye, Download, FileText } from 'lucide-react';
 
 const eventConfig = {
   login: { icon: LogIn, color: 'text-green-600', bg: 'bg-green-100', label: 'Login' },
   logout: { icon: LogOut, color: 'text-slate-600', bg: 'bg-slate-100', label: 'Logout' },
   login_failed: { icon: AlertCircle, color: 'text-red-600', bg: 'bg-red-100', label: 'Tentativa falha' },
+  page_view: { icon: Eye, color: 'text-slate-600', bg: 'bg-slate-100', label: 'Acesso' },
   create: { icon: Plus, color: 'text-blue-600', bg: 'bg-blue-100', label: 'Criação' },
   update: { icon: Pencil, color: 'text-orange-600', bg: 'bg-orange-100', label: 'Edição' },
   delete: { icon: Trash2, color: 'text-red-600', bg: 'bg-red-100', label: 'Exclusão' },
   deal_moved: { icon: ArrowRightLeft, color: 'text-indigo-600', bg: 'bg-indigo-100', label: 'Movimentação' },
+  export: { icon: Download, color: 'text-purple-600', bg: 'bg-purple-100', label: 'Exportação' },
+  report: { icon: FileText, color: 'text-cyan-600', bg: 'bg-cyan-100', label: 'Relatório' },
 };
 
 const formatTime = (date) => {

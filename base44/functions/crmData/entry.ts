@@ -85,8 +85,15 @@ export default async function(req: Request): Promise<Response> {
         }
         const updated = await svc.entities.Deal.update(data.id, data.data);
         await logAudit(svc, { colaborador_id, colaborador_nome: colabName, event_type: 'update', entity_type: 'Deal', entity_id: data.id, entity_name: existing?.deal_type || '', action: 'updateDeal', changes: JSON.stringify(data.data) });
-        if (data.data.etapa_funil && existing && existing.etapa_funil !== data.data.etapa_funil) {
-          await logAudit(svc, { colaborador_id, colaborador_nome: colabName, event_type: 'deal_moved', entity_type: 'Deal', entity_id: data.id, entity_name: existing?.deal_type || '', action: 'updateDeal', changes: JSON.stringify({ old_etapa: existing.etapa_funil, new_etapa: data.data.etapa_funil }) });
+        const trackedFields = ['etapa_funil', 'deal_status', 'deal_valor'];
+        const dealChanges: any = {};
+        for (const field of trackedFields) {
+          if (data.data[field] !== undefined && existing && existing[field] !== data.data[field]) {
+            dealChanges[field] = { valor_anterior: existing[field] ?? null, valor_novo: data.data[field] };
+          }
+        }
+        if (Object.keys(dealChanges).length > 0) {
+          await logAudit(svc, { colaborador_id, colaborador_nome: colabName, event_type: 'deal_moved', entity_type: 'Deal', entity_id: data.id, entity_name: existing?.deal_type || '', action: 'updateDeal', changes: JSON.stringify(dealChanges) });
         }
         return Response.json(updated);
       }
@@ -144,6 +151,20 @@ export default async function(req: Request): Promise<Response> {
         }
         await svc.entities.Atendimento.delete(data.id);
         await logAudit(svc, { colaborador_id, colaborador_nome: colabName, event_type: 'delete', entity_type: 'Atendimento', entity_id: data.id, entity_name: existing?.assunto || '', action: 'deleteAtendimento' });
+        return Response.json({ success: true });
+      }
+
+      // ==================== AUDIT LOG ====================
+      case 'logPageView': {
+        await logAudit(svc, { colaborador_id, colaborador_nome: colabName, event_type: 'page_view', entity_type: 'Page', entity_name: data.page || '', action: 'page_view', changes: JSON.stringify({ path: data.path || '' }) });
+        return Response.json({ success: true });
+      }
+      case 'logExport': {
+        await logAudit(svc, { colaborador_id, colaborador_nome: colabName, event_type: 'export', entity_type: data.entity_type || 'Unknown', entity_name: data.entity_name || '', action: 'export', changes: JSON.stringify({ count: data.count || 0, filters: data.filters || {} }) });
+        return Response.json({ success: true });
+      }
+      case 'logReport': {
+        await logAudit(svc, { colaborador_id, colaborador_nome: colabName, event_type: 'report', entity_type: data.entity_type || 'Atendimento', entity_name: data.report_name || 'Relatório', action: 'report', changes: JSON.stringify({ filters: data.filters || {} }) });
         return Response.json({ success: true });
       }
 

@@ -144,7 +144,32 @@ export default async function(req: Request): Promise<Response> {
             : 0,
         };
 
-        return Response.json({ stats, rankings: { topByDeals, topByValor, topByAtend, topByConv }, globalKPIs });
+        // Audit summary
+        const auditInPeriod = cutoff
+          ? auditLogs.filter((l: any) => new Date(l.created_date) >= cutoff)
+          : auditLogs;
+
+        const eventsByType: any = {};
+        auditInPeriod.forEach((l: any) => {
+          eventsByType[l.event_type] = (eventsByType[l.event_type] || 0) + 1;
+        });
+
+        const recentPageViews = auditInPeriod
+          .filter((l: any) => l.event_type === 'page_view')
+          .slice(0, 10);
+
+        const recentModifications = auditInPeriod
+          .filter((l: any) => ['create', 'update', 'delete', 'deal_moved'].includes(l.event_type))
+          .slice(0, 10);
+
+        const auditSummary = {
+          eventsByType,
+          recentPageViews,
+          recentModifications,
+          totalEvents: auditInPeriod.length,
+        };
+
+        return Response.json({ stats, rankings: { topByDeals, topByValor, topByAtend, topByConv }, globalKPIs, auditSummary });
       }
 
       // ==================== COLABORADOR DETAIL ====================
@@ -220,6 +245,12 @@ export default async function(req: Request): Promise<Response> {
           auditTimeline: auditInPeriod.slice(0, 50),
           activeDeals: activeDealsList,
         });
+      }
+
+      // ==================== COLABORADORES LIST ====================
+      case 'getColaboradores': {
+        const colaboradores = await fetchAll(svc, 'Colaborador', 'nome_completo');
+        return Response.json({ colaboradores: colaboradores.map((c: any) => ({ id: c.id, nome: c.nome_completo || c.nome_usuario, nome_usuario: c.nome_usuario, role: c.role })) });
       }
 
       // ==================== AUDIT LOG ====================

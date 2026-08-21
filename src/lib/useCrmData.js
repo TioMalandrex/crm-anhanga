@@ -32,5 +32,9 @@ export function useCrmData() {
     createAtendimento: (data) => invoke('createAtendimento', { data }),
     updateAtendimento: (id, data) => invoke('updateAtendimento', { id, data }),
     deleteAtendimento: (id) => invoke('deleteAtendimento', { id }),
+    // Audit
+    logPageView: (page, path) => invoke('logPageView', { page, path }),
+    logExport: (entity_type, entity_name, count, filters = {}) => invoke('logExport', { entity_type, entity_name, count, filters }),
+    logReport: (entity_type, report_name, filters = {}) => invoke('logReport', { entity_type, report_name, filters }),
   };
 }

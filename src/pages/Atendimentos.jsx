@@ -14,6 +14,7 @@ import AtendimentoList from "@/components/atendimentos/AtendimentoList";
 import AtendimentoForm from "@/components/atendimentos/AtendimentoForm";
 import ListPagination from "@/components/ui/ListPagination";
 import { useUserDataScope } from "@/lib/useUserDataScope";
+import { useCrmData } from "@/lib/useCrmData";
 import { usePaginatedQuery } from "@/lib/usePaginatedQuery";
 import { useCachedAll } from "@/lib/useCachedQuery";
 import { fetchAllFiltered } from "@/lib/entityPagination";
@@ -28,6 +29,7 @@ export default function Atendimentos() {
   const [generatingPdf, setGeneratingPdf] = useState(false);
   const { toast } = useToast();
   const { isAdmin, colaboradorId } = useUserDataScope();
+  const { logReport } = useCrmData();
   const queryClient = useQueryClient();
 
   const serverFilters = {};
@@ -83,6 +85,7 @@ export default function Atendimentos() {
         return;
       }
       gerarRelatorioAtendimentosPDF(finalList, politicoMap, filters);
+      logReport('Atendimento', 'Relatório de Atendimentos', filters);
       toast({ title: "Relatório PDF gerado com sucesso!" });
     } catch {
       toast({ title: "Erro ao gerar relatório", variant: "destructive" });

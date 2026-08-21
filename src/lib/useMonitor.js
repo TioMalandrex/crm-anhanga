@@ -26,7 +26,20 @@ export function useMonitorColaboradorDetail(colaborador_id, period, enabled = tr
   });
 }
 
-export function useMonitorAuditLog(filters, page = 1) {
+export function useMonitorColaboradores(enabled = true) {
+  const { crmInvoke } = useCrmAuth();
+  return useQuery({
+    queryKey: ['monitorColaboradores'],
+    queryFn: async () => {
+      const res = await crmInvoke('crmMonitor', { action: 'getColaboradores' });
+      return res.data;
+    },
+    enabled,
+    staleTime: 120000,
+  });
+}
+
+export function useMonitorAuditLog(filters, page = 1, enabled = true) {
   const { crmInvoke } = useCrmAuth();
   return useQuery({
     queryKey: ['monitorAudit', filters, page],
@@ -34,6 +47,7 @@ export function useMonitorAuditLog(filters, page = 1) {
       const res = await crmInvoke('crmMonitor', { action: 'getAuditLog', ...filters, page });
       return res.data;
     },
+    enabled,
     staleTime: 30000,
   });
 }

@@ -22,6 +22,7 @@ import Usuarios from './pages/Usuarios';
 import ImportacaoExportacao from './pages/ImportacaoExportacao';
 import PopulateData from './pages/PopulateData';
 import Monitoramento from './pages/Monitoramento';
+import Auditoria from './pages/Auditoria';
 import { CrmAuthProvider, useCrmAuth } from '@/lib/CrmAuthContext';
 
 const AuthenticatedApp = () => {
@@ -89,6 +90,7 @@ const AuthenticatedApp = () => {
         <Route path="/importacao" element={<ImportacaoExportacao />} />
         <Route path="/atualizar-base" element={<PopulateData />} />
         <Route path="/monitoramento" element={<Monitoramento />} />
+        <Route path="/auditoria" element={<Auditoria />} />
       </Route>
       <Route path="*" element={<PageNotFound />} />
     </Routes>

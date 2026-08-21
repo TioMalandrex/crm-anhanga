@@ -6,6 +6,7 @@ import { FileSpreadsheet, Download, Upload, Users, Building2, FileDown } from "l
 import { base44 } from "@/api/base44Client";
 import { generateTemplate, exportToExcel } from "@/lib/excelUtils";
 import { useUserDataScope } from "@/lib/useUserDataScope";
+import { useCrmData } from "@/lib/useCrmData";
 import ImportModal from "@/components/importacao/ImportModal";
 import { fetchAll } from "@/lib/entityPagination";
 
@@ -14,6 +15,7 @@ export default function ImportacaoExportacao() {
   const [modalEntity, setModalEntity] = useState("politico");
   const [exporting, setExporting] = useState(null);
   const { isAdmin } = useUserDataScope();
+  const { logExport } = useCrmData();
   const { toast } = useToast();
 
   const openImport = (entityType) => {
@@ -27,6 +29,7 @@ export default function ImportacaoExportacao() {
       const entityName = entityType === "camara" ? "Camara" : "Politico";
       const records = await fetchAll(base44.entities[entityName], "-created_date");
       exportToExcel(entityType, records);
+      logExport(entityType === 'camara' ? 'Camara' : 'Politico', entityType, records.length);
       toast({
         title: "Exportação concluída",
         description: `${records.length} registro(s) exportado(s).`,

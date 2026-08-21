@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
-import { Activity } from 'lucide-react';
+import { Activity, Eye, Plus, Pencil, Trash2, ArrowRightLeft } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useMonitorDashboard } from '@/lib/useMonitor';
 import RankingCards from '@/components/monitoramento/RankingCards';
 import ColaboradorTable from '@/components/monitoramento/ColaboradorTable';
 import ColaboradorDrawer from '@/components/monitoramento/ColaboradorDrawer';
+import AuditTimeline from '@/components/monitoramento/AuditTimeline';
+import { Link } from 'react-router-dom';
 
 const formatCurrency = (v) => (v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 0 });
 
@@ -68,6 +70,42 @@ export default function Monitoramento() {
               selectedId={selectedColab}
             />
           </div>
+
+          {data.auditSummary && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-lg font-semibold">Resumo de Auditoria</h2>
+                <Link to="/auditoria" className="text-sm text-primary hover:underline">Ver detalhes →</Link>
+              </div>
+              <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+                {[
+                  { label: 'Acessos', value: data.auditSummary.eventsByType?.page_view || 0, icon: Eye },
+                  { label: 'Criações', value: data.auditSummary.eventsByType?.create || 0, icon: Plus },
+                  { label: 'Edições', value: data.auditSummary.eventsByType?.update || 0, icon: Pencil },
+                  { label: 'Exclusões', value: data.auditSummary.eventsByType?.delete || 0, icon: Trash2 },
+                  { label: 'Movimentações', value: data.auditSummary.eventsByType?.deal_moved || 0, icon: ArrowRightLeft },
+                ].map((kpi, i) => (
+                  <div key={i} className="rounded-xl border bg-card p-3">
+                    <div className="flex items-center gap-2">
+                      <kpi.icon className="h-4 w-4 text-muted-foreground" />
+                      <p className="text-xs text-muted-foreground">{kpi.label}</p>
+                    </div>
+                    <p className="text-lg font-bold tabular-nums mt-1">{kpi.value}</p>
+                  </div>
+                ))}
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="rounded-xl border bg-card p-4">
+                  <h3 className="text-sm font-semibold mb-3">Últimos Acessos</h3>
+                  <AuditTimeline logs={data.auditSummary.recentPageViews} />
+                </div>
+                <div className="rounded-xl border bg-card p-4">
+                  <h3 className="text-sm font-semibold mb-3">Últimas Modificações</h3>
+                  <AuditTimeline logs={data.auditSummary.recentModifications} />
+                </div>
+              </div>
+            </div>
+          )}
         </>
       ) : (
         <div className="text-center py-20 text-muted-foreground">Erro ao carregar dados</div>

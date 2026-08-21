@@ -19,7 +19,10 @@
         "create",
         "update",
         "delete",
-        "deal_moved"
+        "deal_moved",
+        "page_view",
+        "export",
+        "report"
       ],
       "title": "Tipo de Evento"
     },
