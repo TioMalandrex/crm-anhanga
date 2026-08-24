@@ -10,12 +10,12 @@ const navItems = [
   { to: "/kanban", label: "Kanban", icon: KanbanSquare },
   { to: "/camaras", label: "Câmaras", icon: Building2 },
   { to: "/atendimentos", label: "Atendimentos", icon: CalendarCheck },
-  { to: "/relatorio-mensal", label: "Relatório Mensal", icon: FileText },
+  { to: "/importacao", label: "Importação / Exportação", icon: FileSpreadsheet },
 ];
 
 const adminItems = [
+  { to: "/relatorio-mensal", label: "Relatório Mensal", icon: FileText, roles: ["admin", "gestor"] },
   { to: "/monitoramento", label: "Monitoramento", icon: Activity, roles: ["admin", "gestor"] },
-  { to: "/importacao", label: "Importação / Exportação", icon: FileSpreadsheet, roles: ["admin", "gestor"] },
   { to: "/auditoria", label: "Auditoria", icon: ScrollText, roles: ["admin"] },
   { to: "/usuarios", label: "Usuários", icon: Shield, roles: ["admin"] },
   { to: "/atualizar-base", label: "Atualizar Base", icon: Database, roles: ["admin"] },

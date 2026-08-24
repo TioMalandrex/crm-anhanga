@@ -94,26 +94,25 @@ export default function ImportacaoExportacao() {
                   Baixar Modelo
                 </Button>
 
+                <Button
+                  variant="outline"
+                  className="w-full justify-start"
+                  onClick={() => openImport(section.entityType)}
+                >
+                  <Upload className="h-4 w-4 mr-2" />
+                  Importar Excel
+                </Button>
+
                 {isAdmin && (
-                  <>
-                    <Button
-                      variant="outline"
-                      className="w-full justify-start"
-                      onClick={() => openImport(section.entityType)}
-                    >
-                      <Upload className="h-4 w-4 mr-2" />
-                      Importar Excel
-                    </Button>
-                    <Button
-                      variant="outline"
-                      className="w-full justify-start"
-                      onClick={() => handleExport(section.entityType)}
-                      disabled={exporting === section.entityType}
-                    >
-                      <FileDown className="h-4 w-4 mr-2" />
-                      {exporting === section.entityType ? "Exportando..." : "Exportar Dados"}
-                    </Button>
-                  </>
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start"
+                    onClick={() => handleExport(section.entityType)}
+                    disabled={exporting === section.entityType}
+                  >
+                    <FileDown className="h-4 w-4 mr-2" />
+                    {exporting === section.entityType ? "Exportando..." : "Exportar Dados"}
+                  </Button>
                 )}
               </CardContent>
             </Card>
@@ -123,7 +122,7 @@ export default function ImportacaoExportacao() {
 
       {!isAdmin && (
         <p className="mt-6 text-center text-sm text-muted-foreground">
-          A importação e exportação de dados estão disponíveis apenas para gestores e administradores.
+          A exportação de dados está disponível apenas para gestores e administradores.
         </p>
       )}
 
