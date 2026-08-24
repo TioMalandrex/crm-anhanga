@@ -211,16 +211,51 @@ export function gerarRelatorioAtendimentosPDF(atendimentos, politicoMap, filtros
 }
 
 // ===== Cores do branding Anhangá =====
-const PRIMARY_M = [28, 31, 36]; // #1C1F24
-const ACCENT_M = [217, 35, 35]; // #D92323
-const MUTED_M = [131, 129, 126]; // #83817E
-const BORDER_M = [226, 232, 240];
-const ZEBRA_M = [248, 250, 252];
-const GREEN_M = [22, 163, 74];
-const RED_M = [220, 38, 38];
+const PRIMARY_M = [28, 31, 36];      // #1C1F24
+const ACCENT_M  = [217, 35, 35];     // #D92323
+const ACCENT2_M = [180, 20, 20];     // vermelho escuro
+const MUTED_M   = [131, 129, 126];   // #83817E
+const BORDER_M  = [226, 232, 240];
+const ZEBRA_M   = [248, 250, 252];
+const GREEN_M   = [22, 163, 74];
+const ORANGE_M  = [234, 88, 12];
+const RED_M     = [220, 38, 38];
+const WHITE     = [255, 255, 255];
+const LIGHT_BG  = [242, 241, 237];   // #f2f1ed
+const DARK_CARD = [38, 42, 50];
 
 const formatBRL = (n) =>
   (n || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 0, maximumFractionDigits: 0 });
+
+// Helper: desenha um retângulo com borda esquerda colorida (card estilo dashboard)
+const drawAccentCard = (doc, x, y, w, h, accentColor, bgColor = ZEBRA_M) => {
+  doc.setFillColor(...bgColor);
+  doc.roundedRect(x, y, w, h, 3, 3, "F");
+  doc.setFillColor(...accentColor);
+  doc.rect(x, y, 3, h, "F");
+};
+
+// Helper: barra de progresso
+const drawBar = (doc, x, y, w, h, pct, barColor, bgColor = BORDER_M) => {
+  doc.setFillColor(...bgColor);
+  doc.roundedRect(x, y, w, h, 2, 2, "F");
+  const filled = Math.max(w * Math.min(pct, 1), pct > 0 ? 4 : 0);
+  if (filled > 0) {
+    doc.setFillColor(...barColor);
+    doc.roundedRect(x, y, filled, h, 2, 2, "F");
+  }
+};
+
+// Helper: seção com título
+const drawSection = (doc, title, x, y, w, accentColor = ACCENT_M) => {
+  doc.setFillColor(...accentColor);
+  doc.rect(x, y, 3, 16, "F");
+  doc.setTextColor(...PRIMARY_M);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(11);
+  doc.text(title, x + 10, y + 12);
+  return y + 22;
+};
 
 /**
  * Gera um PDF com o relatório mensal de atendimentos por colaborador.
@@ -231,42 +266,80 @@ export function gerarRelatorioMensalPDF(report) {
   const doc = new jsPDF({ unit: "pt", format: "a4" });
   const pageW = doc.internal.pageSize.getWidth();
   const pageH = doc.internal.pageSize.getHeight();
-  const margin = 40;
+  const margin = 36;
   const contentW = pageW - margin * 2;
 
   const { periodo, escopo, colaborador, colaboradores, global, rankings, semAtividade } = report;
 
   let y = 0;
+
+  // ── CABEÇALHO ──────────────────────────────────────────────
   const drawHeader = () => {
+    // Fundo escuro grande
     doc.setFillColor(...PRIMARY_M);
-    doc.rect(0, 0, pageW, 78, "F");
+    doc.rect(0, 0, pageW, 90, "F");
+    // Faixa vermelha inferior
     doc.setFillColor(...ACCENT_M);
-    doc.rect(0, 78, pageW, 4, "F");
-    doc.setTextColor(255, 255, 255);
+    doc.rect(0, 90, pageW, 5, "F");
+
+    // Logo placeholder — círculo vermelho com "A"
+    doc.setFillColor(...ACCENT_M);
+    doc.circle(margin + 18, 38, 14, "F");
+    doc.setTextColor(...WHITE);
     doc.setFont("helvetica", "bold");
-    doc.setFontSize(18);
-    doc.text("CRM Anhangá", margin, 34);
-    doc.setFontSize(11);
+    doc.setFontSize(14);
+    doc.text("A", margin + 18, 43, { align: "center" });
+
+    // Título
+    doc.setFontSize(20);
+    doc.setFont("helvetica", "bold");
+    doc.text("CRM Anhangá", margin + 38, 34);
+    doc.setFontSize(10);
     doc.setFont("helvetica", "normal");
-    doc.text("Relatório Mensal de Atendimentos", margin, 54);
-    doc.setFontSize(9);
+    doc.setTextColor(200, 200, 200);
+    doc.text("Relatório Mensal de Atendimentos", margin + 38, 50);
+
+    // Direita: período em destaque
+    doc.setFillColor(...ACCENT_M);
+    doc.roundedRect(pageW - margin - 130, 18, 130, 28, 4, 4, "F");
+    doc.setTextColor(...WHITE);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(11);
+    doc.text(periodo.label, pageW - margin - 65, 36, { align: "center" });
+
+    // Data de geração
+    doc.setTextColor(180, 180, 180);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8);
     doc.text(
       `Gerado em ${new Date().toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}`,
-      pageW - margin, 34, { align: "right" }
+      pageW - margin, 60, { align: "right" }
     );
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(12);
-    doc.text(periodo.label, pageW - margin, 54, { align: "right" });
-    y = 104;
+
+    // Tag de escopo
+    const escopoTxt = escopo === "consolidado"
+      ? "Consolidado — todos os colaboradores"
+      : `Individual — ${colaborador?.nome || "—"}`;
+    doc.setFillColor(50, 55, 65);
+    doc.roundedRect(margin, 62, doc.getTextWidth(escopoTxt) + 16, 16, 3, 3, "F");
+    doc.setTextColor(200, 200, 200);
+    doc.setFontSize(8);
+    doc.text(escopoTxt, margin + 8, 73);
+
+    y = 114;
   };
 
   const drawFooter = () => {
     const page = doc.getNumberOfPages();
+    doc.setFillColor(...LIGHT_BG);
+    doc.rect(0, pageH - 32, pageW, 32, "F");
+    doc.setFillColor(...ACCENT_M);
+    doc.rect(0, pageH - 32, pageW, 2, "F");
     doc.setFontSize(8);
     doc.setTextColor(...MUTED_M);
     doc.setFont("helvetica", "normal");
-    doc.text("CRM Anhangá • Relatório Mensal de Atendimentos", margin, pageH - 20);
-    doc.text(`Página ${page}`, pageW - margin, pageH - 20, { align: "right" });
+    doc.text("CRM Anhangá • Relatório Mensal de Atendimentos", margin, pageH - 14);
+    doc.text(`Página ${page}`, pageW - margin, pageH - 14, { align: "right" });
   };
 
   const ensureSpace = (needed) => {
@@ -279,146 +352,146 @@ export function gerarRelatorioMensalPDF(report) {
 
   drawHeader();
 
-  // Escopo
-  doc.setTextColor(...MUTED_M);
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(9);
-  const escopoTxt = escopo === "consolidado"
-    ? "Escopo: Consolidado (todos os colaboradores)"
-    : `Escopo: Individual — ${colaborador?.nome || "—"}`;
-  doc.text(escopoTxt, margin, y);
-  y += 16;
-
-  // KPIs
-  doc.setTextColor(...PRIMARY_M);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(12);
-  doc.text("Indicadores do mês", margin, y);
-  y += 8;
-  doc.setDrawColor(...BORDER_M);
-  doc.setLineWidth(1);
-  doc.line(margin, y, pageW - margin, y);
-  y += 14;
+  // ── KPIs ────────────────────────────────────────────────────
+  ensureSpace(130);
+  y = drawSection(doc, "Indicadores do Mês", margin, y, contentW);
+  y += 4;
 
   const kpis = [
-    { label: "Atendimentos", value: String(global.totalAtendimentos), delta: global.crescimentoAtendimentos },
-    { label: "Deals criados", value: String(global.dealsCriados) },
-    { label: "Deals ganhos", value: String(global.dealsGanhos) },
-    { label: "Taxa de conversão", value: `${global.taxaConversao}%` },
-    { label: "Pipeline", value: formatBRL(global.valorPipeline) },
-    { label: "Valor fechado", value: formatBRL(global.valorFechado), delta: global.crescimentoValor },
+    { label: "Atendimentos",     value: String(global.totalAtendimentos), delta: global.crescimentoAtendimentos, accent: ACCENT_M },
+    { label: "Deals Criados",    value: String(global.dealsCriados),      accent: [59, 130, 246] },
+    { label: "Deals Ganhos",     value: String(global.dealsGanhos),       accent: GREEN_M },
+    { label: "Taxa de Conversão",value: `${global.taxaConversao}%`,       accent: [168, 85, 247] },
+    { label: "Pipeline",         value: formatBRL(global.valorPipeline),  accent: ORANGE_M },
+    { label: "Valor Fechado",    value: formatBRL(global.valorFechado),   delta: global.crescimentoValor, accent: GREEN_M },
   ];
-  const colW = contentW / 3;
-  const rowH = 46;
+
+  const kpiCols = 3;
+  const kpiColW = contentW / kpiCols;
+  const kpiH = 52;
   kpis.forEach((k, i) => {
-    const col = i % 3;
-    const row = Math.floor(i / 3);
-    const x = margin + col * colW;
-    const cy = y + row * rowH;
-    doc.setFillColor(...ZEBRA_M);
-    doc.roundedRect(x + 4, cy, colW - 12, rowH - 8, 4, 4, "F");
+    const col = i % kpiCols;
+    const row = Math.floor(i / kpiCols);
+    const x = margin + col * kpiColW;
+    const cy = y + row * (kpiH + 6);
+    drawAccentCard(doc, x + 2, cy, kpiColW - 8, kpiH, k.accent);
     doc.setTextColor(...MUTED_M);
     doc.setFont("helvetica", "normal");
-    doc.setFontSize(8);
+    doc.setFontSize(7.5);
     doc.text(k.label.toUpperCase(), x + 14, cy + 14);
     doc.setTextColor(...PRIMARY_M);
     doc.setFont("helvetica", "bold");
-    doc.setFontSize(13);
-    doc.text(k.value, x + 14, cy + 34);
+    doc.setFontSize(18);
+    doc.text(k.value, x + 14, cy + 38);
     if (k.delta !== undefined) {
-      doc.setFontSize(8);
-      doc.setTextColor(...(k.delta >= 0 ? GREEN_M : RED_M));
       const sign = k.delta > 0 ? "+" : "";
-      doc.text(`${sign}${k.delta}%`, x + 14 + doc.getTextWidth(k.value) + 6, cy + 34);
+      const deltaColor = k.delta >= 0 ? GREEN_M : RED_M;
+      doc.setFontSize(8);
+      doc.setTextColor(...deltaColor);
+      doc.text(`${sign}${k.delta}%`, x + 14 + doc.getTextWidth(k.value) + 6, cy + 38);
     }
   });
-  y += rowH * 2 + 8;
+  y += 2 * (kpiH + 6) + 16;
 
-  // Por tipo
-  ensureSpace(60);
-  doc.setTextColor(...PRIMARY_M);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(11);
-  doc.text("Atendimentos por tipo", margin, y);
-  y += 6;
-  doc.setDrawColor(...BORDER_M);
-  doc.line(margin, y, pageW - margin, y);
-  y += 14;
-  doc.setFontSize(9);
-  let xT = margin;
-  TIPOS_ATENDIMENTO.forEach((t) => {
-    const count = global.porTipo?.[t.value] || 0;
-    if (count === 0) return;
-    const txt = `${t.label}: ${count}`;
-    if (xT + doc.getTextWidth(txt) > pageW - margin) { xT = margin; y += 14; }
+  // ── DISTRIBUIÇÃO POR TIPO (barras) ──────────────────────────
+  const tipoData = TIPOS_ATENDIMENTO.map((t) => ({
+    label: t.label,
+    count: global.porTipo?.[t.value] || 0,
+  })).filter((t) => t.count > 0);
+
+  if (tipoData.length > 0) {
+    ensureSpace(40 + tipoData.length * 22);
+    y = drawSection(doc, "Atendimentos por Tipo", margin, y, contentW);
+    const maxT = Math.max(...tipoData.map((t) => t.count), 1);
+    const barW = contentW * 0.45;
+    tipoData.forEach((t) => {
+      ensureSpace(22);
+      doc.setTextColor(...PRIMARY_M);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8.5);
+      doc.text(t.label, margin, y + 10);
+      drawBar(doc, margin + 110, y + 3, barW, 10, t.count / maxT, ACCENT_M);
+      doc.setFont("helvetica", "bold");
+      doc.setTextColor(...PRIMARY_M);
+      doc.text(String(t.count), margin + 110 + barW + 8, y + 11);
+      y += 20;
+    });
+    y += 8;
+  } else {
+    ensureSpace(50);
+    y = drawSection(doc, "Atendimentos por Tipo", margin, y, contentW);
     doc.setTextColor(...MUTED_M);
     doc.setFont("helvetica", "normal");
-    doc.text(`${t.label}:`, xT, y);
-    doc.setFont("helvetica", "bold");
-    doc.setTextColor(...PRIMARY_M);
-    doc.text(String(count), xT + doc.getTextWidth(`${t.label}: `), y);
-    xT += doc.getTextWidth(txt) + 22;
-  });
-  y += 18;
+    doc.setFontSize(9);
+    doc.text("Nenhum atendimento registrado no período.", margin, y + 10);
+    y += 26;
+  }
 
-  // Por status
-  ensureSpace(60);
-  doc.setTextColor(...PRIMARY_M);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(11);
-  doc.text("Atendimentos por status", margin, y);
-  y += 6;
-  doc.setDrawColor(...BORDER_M);
-  doc.line(margin, y, pageW - margin, y);
-  y += 14;
-  doc.setFontSize(9);
-  let xS = margin;
-  STATUS_ATENDIMENTO.forEach((s) => {
-    const count = global.porStatus?.[s.value] || 0;
-    if (count === 0) return;
-    const txt = `${s.label}: ${count}`;
-    if (xS + doc.getTextWidth(txt) > pageW - margin) { xS = margin; y += 14; }
+  // ── DISTRIBUIÇÃO POR STATUS (barras) ───────────────────────
+  const statusData = STATUS_ATENDIMENTO.map((s) => ({
+    label: s.label,
+    count: global.porStatus?.[s.value] || 0,
+    color: s.value === "realizado" ? GREEN_M : s.value === "cancelado" ? RED_M : ORANGE_M,
+  })).filter((s) => s.count > 0);
+
+  if (statusData.length > 0) {
+    ensureSpace(40 + statusData.length * 22);
+    y = drawSection(doc, "Atendimentos por Status", margin, y, contentW);
+    const maxS = Math.max(...statusData.map((s) => s.count), 1);
+    const barW2 = contentW * 0.45;
+    statusData.forEach((s) => {
+      ensureSpace(22);
+      doc.setTextColor(...PRIMARY_M);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8.5);
+      doc.text(s.label, margin, y + 10);
+      drawBar(doc, margin + 110, y + 3, barW2, 10, s.count / maxS, s.color);
+      doc.setFont("helvetica", "bold");
+      doc.text(String(s.count), margin + 110 + barW2 + 8, y + 11);
+      y += 20;
+    });
+    y += 8;
+  } else {
+    ensureSpace(50);
+    y = drawSection(doc, "Atendimentos por Status", margin, y, contentW);
     doc.setTextColor(...MUTED_M);
     doc.setFont("helvetica", "normal");
-    doc.text(`${s.label}:`, xS, y);
-    doc.setFont("helvetica", "bold");
-    doc.setTextColor(...PRIMARY_M);
-    doc.text(String(count), xS + doc.getTextWidth(`${s.label}: `), y);
-    xS += doc.getTextWidth(txt) + 22;
-  });
-  y += 20;
+    doc.setFontSize(9);
+    doc.text("Nenhum atendimento registrado no período.", margin, y + 10);
+    y += 26;
+  }
 
-  // Tabela de colaboradores (consolidado)
+  // ── TABELA DE COLABORADORES (consolidado) ──────────────────
   if (escopo === "consolidado" && colaboradores && colaboradores.length > 0) {
     ensureSpace(60);
-    doc.setTextColor(...PRIMARY_M);
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(11);
-    doc.text("Desempenho por colaborador", margin, y);
-    y += 6;
-    doc.setDrawColor(...BORDER_M);
-    doc.line(margin, y, pageW - margin, y);
-    y += 8;
+    y = drawSection(doc, "Desempenho por Colaborador", margin, y, contentW);
+    y += 2;
 
     const headers = ["Colaborador", "Atend.", "Deals", "Ganhos", "Pipeline", "Fechado", "Conv."];
-    const colWidths = [150, 50, 45, 50, 85, 85, 45];
-    const rowH2 = 18;
+    const colWidths = [148, 48, 44, 50, 86, 86, 48];
+    const rowH2 = 20;
 
+    // Cabeçalho da tabela
     doc.setFillColor(...PRIMARY_M);
-    doc.rect(margin, y, contentW, rowH2, "F");
-    doc.setTextColor(255, 255, 255);
+    doc.roundedRect(margin, y, contentW, rowH2, 3, 3, "F");
+    doc.setTextColor(...WHITE);
     doc.setFont("helvetica", "bold");
     doc.setFontSize(8);
-    let cxh = margin + 6;
-    headers.forEach((h, i) => { doc.text(h, cxh, y + 12); cxh += colWidths[i]; });
+    let cxh = margin + 8;
+    headers.forEach((h, i) => { doc.text(h, cxh, y + 13); cxh += colWidths[i]; });
     y += rowH2;
 
     colaboradores.forEach((c, idx) => {
       ensureSpace(rowH2 + 4);
-      if (idx % 2 === 1) {
-        doc.setFillColor(...ZEBRA_M);
-        doc.rect(margin, y, contentW, rowH2, "F");
-      }
+      const bg = idx % 2 === 1 ? ZEBRA_M : WHITE;
+      doc.setFillColor(...bg);
+      doc.rect(margin, y, contentW, rowH2, "F");
+
+      // linha separadora sutil
+      doc.setDrawColor(...BORDER_M);
+      doc.setLineWidth(0.5);
+      doc.line(margin, y + rowH2, margin + contentW, y + rowH2);
+
       doc.setTextColor(...PRIMARY_M);
       doc.setFont("helvetica", "normal");
       doc.setFontSize(8);
@@ -431,69 +504,110 @@ export function gerarRelatorioMensalPDF(report) {
         formatBRL(c.valorFechado),
         `${c.taxaConversao}%`,
       ];
-      let cx = margin + 6;
-      cells.forEach((c2, i) => { doc.text(String(c2), cx, y + 12); cx += colWidths[i]; });
+      let cx = margin + 8;
+      cells.forEach((cell, i) => {
+        // Atendimentos e ganhos com cor semafórica
+        if (i === 1 && Number(c.totalAtendimentos) > 0) doc.setTextColor(...GREEN_M);
+        else if (i === 3 && Number(c.dealsGanhos) > 0) doc.setTextColor(...GREEN_M);
+        else doc.setTextColor(...PRIMARY_M);
+        doc.text(String(cell), cx, y + 13);
+        cx += colWidths[i];
+      });
       y += rowH2;
     });
-    y += 8;
+
+    // Linha de total
+    doc.setFillColor(...LIGHT_BG);
+    doc.rect(margin, y, contentW, rowH2, "F");
+    doc.setFillColor(...ACCENT_M);
+    doc.rect(margin, y, 3, rowH2, "F");
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(...PRIMARY_M);
+    doc.setFontSize(8);
+    const totals = [
+      "TOTAL",
+      String(colaboradores.reduce((s, c) => s + (c.totalAtendimentos || 0), 0)),
+      String(colaboradores.reduce((s, c) => s + (c.dealsCriados || 0), 0)),
+      String(colaboradores.reduce((s, c) => s + (c.dealsGanhos || 0), 0)),
+      formatBRL(colaboradores.reduce((s, c) => s + (c.valorPipeline || 0), 0)),
+      formatBRL(colaboradores.reduce((s, c) => s + (c.valorFechado || 0), 0)),
+      `${global.taxaConversao}%`,
+    ];
+    let cxt = margin + 8;
+    totals.forEach((t, i) => { doc.text(t, cxt, y + 13); cxt += colWidths[i]; });
+    y += rowH2 + 12;
   }
 
-  // Rankings (consolidado)
+  // ── RANKINGS (consolidado) ──────────────────────────────────
   if (escopo === "consolidado") {
+    const MEDAL_COLORS = [
+      [234, 179, 8],   // ouro
+      [148, 163, 184], // prata
+      [180, 100, 50],  // bronze
+    ];
+
     const drawRanking = (title, list, valueFn) => {
       if (!list || list.length === 0) return;
-      ensureSpace(50);
-      doc.setTextColor(...PRIMARY_M);
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(11);
-      doc.text(title, margin, y);
-      y += 6;
-      doc.setDrawColor(...BORDER_M);
-      doc.line(margin, y, pageW - margin, y);
-      y += 14;
-      doc.setFontSize(9);
-      list.forEach((item, i) => {
-        ensureSpace(16);
-        doc.setTextColor(...MUTED_M);
-        doc.setFont("helvetica", "normal");
-        doc.text(`${i + 1}.`, margin, y);
-        doc.setTextColor(...PRIMARY_M);
-        doc.text(shorten(item.nome, 40), margin + 18, y);
-        doc.setFont("helvetica", "bold");
-        doc.text(valueFn(item), pageW - margin, y, { align: "right" });
-        y += 14;
-      });
-      y += 8;
-    };
-    drawRanking("Ranking — Atendimentos", rankings?.topByAtend, (i) => `${i.totalAtendimentos} atend.`);
-    drawRanking("Ranking — Valor fechado", rankings?.topByValor, (i) => formatBRL(i.valorFechado));
-    drawRanking("Ranking — Conversão", rankings?.topByConv, (i) => `${i.taxaConversao}%`);
+      ensureSpace(30 + list.length * 28);
+      y = drawSection(doc, title, margin, y, contentW);
 
-    if (semAtividade && semAtividade.length > 0) {
-      ensureSpace(40);
-      doc.setTextColor(...RED_M);
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(11);
-      doc.text("Sem atividade no mês", margin, y);
-      y += 6;
-      doc.setDrawColor(...BORDER_M);
-      doc.line(margin, y, pageW - margin, y);
-      y += 14;
-      doc.setFontSize(9);
-      doc.setTextColor(...MUTED_M);
-      doc.setFont("helvetica", "normal");
-      let xA = margin;
-      semAtividade.forEach((s) => {
-        const txt = shorten(s.nome, 22);
-        if (xA + doc.getTextWidth(txt) > pageW - margin) { xA = margin; y += 14; }
-        doc.text(txt, xA, y);
-        xA += doc.getTextWidth(txt) + 16;
+      const rW = (contentW - 8) / Math.min(list.length, 3);
+      list.slice(0, 3).forEach((item, i) => {
+        const rx = margin + i * rW + 4;
+        const medalC = MEDAL_COLORS[i] || MUTED_M;
+        // Card
+        drawAccentCard(doc, rx, y, rW - 8, 44, medalC);
+        // Medalha
+        doc.setFillColor(...medalC);
+        doc.circle(rx + 14, y + 14, 8, "F");
+        doc.setTextColor(...WHITE);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(9);
+        doc.text(String(i + 1), rx + 14, y + 18, { align: "center" });
+        // Nome
+        doc.setTextColor(...PRIMARY_M);
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(8);
+        doc.text(shorten(item.nome, 18), rx + 28, y + 16);
+        // Valor
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(10);
+        doc.setTextColor(...medalC[0] > 200 ? PRIMARY_M : medalC);
+        doc.text(valueFn(item), rx + 14, y + 36);
       });
-      y += 16;
+      y += 52;
+    };
+
+    drawRanking("Ranking — Atendimentos",  rankings?.topByAtend, (i) => `${i.totalAtendimentos} atend.`);
+    drawRanking("Ranking — Valor Fechado", rankings?.topByValor, (i) => formatBRL(i.valorFechado));
+    drawRanking("Ranking — Taxa de Conversão", rankings?.topByConv, (i) => `${i.taxaConversao}%`);
+
+    // ── SEM ATIVIDADE ────────────────────────────────────────
+    if (semAtividade && semAtividade.length > 0) {
+      ensureSpace(50 + Math.ceil(semAtividade.length / 3) * 40);
+      y = drawSection(doc, "Sem Atividade no Mês", margin, y, contentW, RED_M);
+
+      const sW = (contentW - 8) / 3;
+      semAtividade.forEach((s, i) => {
+        const col = i % 3;
+        const row = Math.floor(i / 3);
+        if (col === 0 && row > 0) ensureSpace(38);
+        const sx = margin + col * sW + 4;
+        const sy = y + row * 38;
+        drawAccentCard(doc, sx, sy, sW - 8, 30, RED_M, [255, 245, 245]);
+        doc.setTextColor(...RED_M);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(8);
+        doc.text(shorten(s.nome, 20), sx + 12, sy + 18);
+      });
+      y += Math.ceil(semAtividade.length / 3) * 38 + 10;
     }
   }
 
-  doc.setDrawColor(...BORDER_M);
+  // ── RODAPÉ FINAL ────────────────────────────────────────────
+  ensureSpace(20);
+  doc.setDrawColor(...ACCENT_M);
+  doc.setLineWidth(1.5);
   doc.line(margin, y, pageW - margin, y);
   drawFooter();
 
