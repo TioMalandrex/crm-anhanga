@@ -56,6 +56,19 @@ export default function ImportModal({ open, onClose, entityType, onSuccess }) {
       let dealsCreated = 0;
       const importErrors = [];
 
+      // Busca os DealStatus cadastrados para resolver o nome do status da planilha
+      const dealStatuses = await base44.entities.DealStatus.list("ordem", 100).catch(() => []);
+      const statusNames = (dealStatuses || []).map((s) => s.nome.toLowerCase());
+      const defaultStatus = dealStatuses?.[0]?.nome || "nova";
+      const resolveDealStatus = (val) => {
+        const norm = String(val).toLowerCase().trim();
+        if (statusNames.includes(norm)) {
+          return dealStatuses.find((s) => s.nome.toLowerCase() === norm).nome;
+        }
+        const partial = statusNames.find((n) => n.includes(norm) || norm.includes(n));
+        return partial ? dealStatuses.find((s) => s.nome.toLowerCase() === partial).nome : defaultStatus;
+      };
+
       for (let i = 0; i < valid.length; i++) {
         try {
           const created =
@@ -64,26 +77,29 @@ export default function ImportModal({ open, onClose, entityType, onSuccess }) {
               : await createPolitico(valid[i]);
           imported++;
 
-          // Se for político e tiver etapa_funil preenchida, cria Deal no Kanban
-          if (entityType === "politico" && created?.id && valid[i].etapa_funil) {
+          // Cria Deal no Kanban se etapa_funil preenchida (políticos e câmaras)
+          if (created?.id && valid[i].etapa_funil) {
             try {
-              // Verifica se já existe Deal para este político+colaborador
+              const idField = entityType === "camara" ? "camara_id" : "politico_id";
               const existing = await base44.entities.Deal.filter({
-                politico_id: created.id,
+                [idField]: created.id,
                 colaborador_id: colaboradorId,
               });
               if (!existing || existing.length === 0) {
-                await createDeal({
-                  politico_id: created.id,
-                  deal_type: "politico",
+                const dealData = {
+                  deal_type: entityType === "camara" ? "camara" : "politico",
+                  [idField]: created.id,
                   colaborador_id: colaboradorId,
                   etapa_funil: valid[i].etapa_funil,
-                });
+                };
+                if (valid[i].deal_status) dealData.deal_status = resolveDealStatus(valid[i].deal_status);
+                if (valid[i].deal_valor != null) dealData.deal_valor = valid[i].deal_valor;
+                await createDeal(dealData);
                 dealsCreated++;
               }
             } catch (dealErr) {
-              // Deal falhou mas o político foi criado — não bloqueia a importação
-              console.warn("Deal não criado para político", created.id, dealErr);
+              // Deal falhou mas o registro foi criado — não bloqueia a importação
+              console.warn("Deal não criado para", created.id, dealErr);
             }
           }
         } catch (err) {

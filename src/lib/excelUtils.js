@@ -40,6 +40,8 @@ export const POLITICO_COLUMNS = [
   { key: "mandato_fim", label: "Fim do Mandato", required: false, type: "date" },
   { key: "observacoes", label: "Observações", required: false, type: "text" },
   { key: "etapa_funil", label: "Etapa do Funil", required: false, type: "enum", options: ETAPAS_FUNIL },
+  { key: "deal_status", label: "Status do Deal", required: false, type: "text" },
+  { key: "deal_valor", label: "Valor da Negociação (R$)", required: false, type: "number" },
 ];
 
 export const CAMARA_COLUMNS = [
@@ -63,6 +65,9 @@ export const CAMARA_COLUMNS = [
   { key: "secretario_2", label: "2º Secretário(a)", required: false, type: "text" },
   { key: "secretario_2_partido", label: "Partido do 2º Secretário(a)", required: false, type: "text" },
   { key: "observacoes", label: "Observações", required: false, type: "text" },
+  { key: "etapa_funil", label: "Etapa do Funil", required: false, type: "enum", options: ETAPAS_FUNIL },
+  { key: "deal_status", label: "Status do Deal", required: false, type: "text" },
+  { key: "deal_valor", label: "Valor da Negociação (R$)", required: false, type: "number" },
 ];
 
 export function getColumns(entityType) {
@@ -116,19 +121,19 @@ const POLITICO_EXAMPLES = [
     "João Silva Santos", "Vereador(a)", "PT", "Câmara Municipal de São Paulo", "São Paulo", "SP",
     "Sudeste", "(11) 98765-4321", "joao.silva@camara.sp.gov.br", "Alto", "Ativo", "Automático",
     "", "Carlos Mendes", "Ana Paula", "(11) 91234-5678", "Viaduto do Chá 15", "2025-01-01", "2028-12-31",
-    "Contato inicial realizado", "Contato Feito",
+    "Contato inicial realizado", "Contato Feito", "Em Andamento", 15000,
   ],
   [
     "Maria Ferreira Lima", "Deputado(a) Estadual", "PSDB", "Assembleia Legislativa de SP", "Campinas", "SP",
     "Sudeste", "(19) 98123-4567", "maria.lima@alesp.gov.br", "Médio", "Ativo", "Automático",
     "", "Pedro Souza", "", "", "Av. Paulista 2000", "2023-02-01", "2027-01-31",
-    "Reunião marcada", "Demonstração",
+    "Reunião marcada", "Demonstração", "Em Andamento", 25000,
   ],
   [
     "Carlos Eduardo Pereira", "Vereador(a)", "MDB", "Câmara Municipal de Santos", "Santos", "SP",
     "Sudeste", "(13) 97777-6655", "carlos@santos.sp.gov.br", "Não respondeu", "Ativo", "Automático",
     "", "Fernanda Costa", "", "", "Praça Mauá 100", "2025-01-01", "2028-12-31",
-    "Aguardando retorno", "Prospecção",
+    "Aguardando retorno", "Prospecção", "Nova", "",
   ],
 ];
 
@@ -138,18 +143,21 @@ const CAMARA_EXAMPLES = [
     "Palácio Anchieta - Viaduto do Chá 15", "contato@camara.sp.gov.br", "https://www.camarasaopaulo.sp.gov.br",
     "João Silva Santos", "PT", "Maria Costa", "PSDB", "Roberto Alves", "MDB",
     "Ana Paula Ferreira", "PT", "José Lima", "PSDB", "Reuniões às terças",
+    "Contato Feito", "Em Andamento", 50000,
   ],
   [
     "Câmara Municipal de Campinas", "Campinas", "SP", "Sudeste", 33, "(19) 3737-8000",
     "Av. Anchieta 200", "contato@camara.campinas.sp.gov.br", "https://www.campinas.sp.gov.br",
     "Maria Ferreira Lima", "PSDB", "Pedro Alves", "PT", "Sandra Cruz", "MDB",
     "Luís Pereira", "PSDB", "Rita Souza", "PT", "Sessões às quartas",
+    "Demonstração", "Em Andamento", 80000,
   ],
   [
     "Câmara Municipal de Santos", "Santos", "SP", "Sudeste", 21, "(13) 3201-9000",
     "Praça Mauá 100", "contato@camara.santos.sp.gov.br", "https://www.santos.sp.gov.br",
     "Carlos Eduardo Pereira", "MDB", "Fernanda Costa", "PT", "Paulo Reis", "PSDB",
     "Beatriz Lima", "MDB", "Marcos Silva", "PT", "Reuniões às quintas",
+    "Prospecção", "Nova", "",
   ],
 ];
 
