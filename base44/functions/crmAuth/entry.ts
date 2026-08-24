@@ -190,6 +190,28 @@ export default async function(req: Request): Promise<Response> {
         return Response.json({ success: true });
       }
 
+      case 'resetMasterPassword': {
+        const { secret, nova_senha } = data;
+        if (!secret || secret !== JWT_SECRET) {
+          return Response.json({ error: 'Não autorizado' }, { status: 403 });
+        }
+        if (!nova_senha) {
+          return Response.json({ error: 'Nova senha é obrigatória' }, { status: 400 });
+        }
+        const admins = await svc.entities.Colaborador.filter({ nome_usuario: 'Admin' }, undefined, 1);
+        if (!admins || admins.length === 0) {
+          return Response.json({ error: 'Admin master não encontrado' }, { status: 404 });
+        }
+        const admin = admins[0];
+        const salt = generateSalt();
+        const hash = await hashPassword(nova_senha, salt);
+        await svc.entities.Colaborador.update(admin.id, {
+          senha_hash: hash,
+          senha_salt: salt,
+        });
+        return Response.json({ success: true });
+      }
+
       case 'logout': {
         const auth = await verifyUserFromToken(svc, token, JWT_SECRET);
         if (auth.ok) {

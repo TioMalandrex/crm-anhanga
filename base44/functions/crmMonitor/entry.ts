@@ -256,6 +256,9 @@ export default async function(req: Request): Promise<Response> {
 
       // ==================== AUDIT LOG ====================
       case 'getAuditLog': {
+        if (role !== 'admin') {
+          return Response.json({ error: 'Acesso à auditoria restrito a administradores' }, { status: 403 });
+        }
         const { colaborador_id, event_type, period, page = 1, pageSize = 20 } = data;
         const cutoff = getPeriodCutoff(period || '30d');
 
