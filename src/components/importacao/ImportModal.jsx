@@ -14,6 +14,7 @@ import { Upload, FileSpreadsheet, CheckCircle2, AlertCircle, Loader2 } from "luc
 import { base44 } from "@/api/base44Client";
 import { parseExcelFile } from "@/lib/excelUtils";
 import { useUserDataScope } from "@/lib/useUserDataScope";
+import { useCrmData } from "@/lib/useCrmData";
 
 export default function ImportModal({ open, onClose, entityType, onSuccess }) {
   const [file, setFile] = useState(null);
@@ -22,6 +23,7 @@ export default function ImportModal({ open, onClose, entityType, onSuccess }) {
   const inputRef = useRef(null);
   const { toast } = useToast();
   const { colaboradorId } = useUserDataScope();
+  const { createCamara, createPolitico, createDeal } = useCrmData();
 
   const entityName = entityType === "camara" ? "Camara" : "Politico";
   const labelSingular = entityType === "camara" ? "Câmara" : "Político";
@@ -56,7 +58,10 @@ export default function ImportModal({ open, onClose, entityType, onSuccess }) {
 
       for (let i = 0; i < valid.length; i++) {
         try {
-          const created = await base44.entities[entityName].create(valid[i]);
+          const created =
+            entityType === "camara"
+              ? await createCamara(valid[i])
+              : await createPolitico(valid[i]);
           imported++;
 
           // Se for político e tiver etapa_funil preenchida, cria Deal no Kanban
@@ -68,7 +73,7 @@ export default function ImportModal({ open, onClose, entityType, onSuccess }) {
                 colaborador_id: colaboradorId,
               });
               if (!existing || existing.length === 0) {
-                await base44.entities.Deal.create({
+                await createDeal({
                   politico_id: created.id,
                   deal_type: "politico",
                   colaborador_id: colaboradorId,
