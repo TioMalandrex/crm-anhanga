@@ -52,3 +52,16 @@ export function useMonitorAuditLog(filters, page = 1, enabled = true) {
     staleTime: 30000,
   });
 }
+
+export function useRelatorioMensal(mes, ano, colaborador_id, enabled = true) {
+  const { crmInvoke } = useCrmAuth();
+  return useQuery({
+    queryKey: ['relatorioMensal', mes, ano, colaborador_id],
+    queryFn: async () => {
+      const res = await crmInvoke('crmMonitor', { action: 'getRelatorioMensal', mes, ano, colaborador_id: colaborador_id || undefined });
+      return res.data;
+    },
+    enabled: !!mes && !!ano && enabled,
+    staleTime: 60000,
+  });
+}

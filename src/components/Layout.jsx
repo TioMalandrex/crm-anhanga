@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Outlet, NavLink, Link, useLocation } from "react-router-dom";
-import { Zap, LayoutDashboard, Users, CalendarCheck, Building2, Shield, LogOut, Menu, X, KanbanSquare, FileSpreadsheet, Database, Activity, ScrollText, ChevronDown } from "lucide-react";
+import { Zap, LayoutDashboard, Users, CalendarCheck, Building2, Shield, LogOut, Menu, X, KanbanSquare, FileSpreadsheet, Database, Activity, ScrollText, ChevronDown, FileText } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useCrmAuth } from "@/lib/CrmAuthContext";
 
@@ -10,6 +10,7 @@ const navItems = [
   { to: "/kanban", label: "Kanban", icon: KanbanSquare },
   { to: "/camaras", label: "Câmaras", icon: Building2 },
   { to: "/atendimentos", label: "Atendimentos", icon: CalendarCheck },
+  { to: "/relatorio-mensal", label: "Relatório Mensal", icon: FileText },
 ];
 
 const adminItems = [

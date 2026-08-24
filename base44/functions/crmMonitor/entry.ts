@@ -49,9 +49,11 @@ export default async function(req: Request): Promise<Response> {
 
     const auth = await verifyUserFromToken(svc, token, JWT_SECRET);
     if (!auth.ok) return auth.response;
-    const { role } = auth;
+    const { role, colaborador_id: requesterId } = auth;
 
-    if (!isManager(role)) {
+    // getRelatorioMensal é acessível a todos os colaboradores autenticados (com escopo).
+    const isReportAction = action === 'getRelatorioMensal';
+    if (!isManager(role) && !isReportAction) {
       return Response.json({ error: 'Acesso restrito a administradores e gestores' }, { status: 403 });
     }
 
@@ -278,6 +280,151 @@ export default async function(req: Request): Promise<Response> {
         const pageData = logs.slice(start, start + pageSize);
 
         return Response.json({ logs: pageData, total, currentPage, totalPages });
+      }
+
+      // ==================== RELATÓRIO MENSAL ====================
+      case 'getRelatorioMensal': {
+        const mes = Number(data.mes);
+        const ano = Number(data.ano);
+        if (!mes || mes < 1 || mes > 12 || !ano) {
+          return Response.json({ error: 'Mês e ano são obrigatórios' }, { status: 400 });
+        }
+
+        // Escopo: usuário comum só vê o próprio ID; gestor/admin pode ver todos ou um específico.
+        let colabIdAlvo = data.colaborador_id || null;
+        if (!isManager(role)) {
+          colabIdAlvo = requesterId;
+        }
+        const consolidado = isManager(role) && !colabIdAlvo;
+
+        // Intervalo do mês em horário de Brasília (UTC-3): 00:00 BRT = 03:00 UTC.
+        const startUtc = new Date(Date.UTC(ano, mes - 1, 1, 3, 0, 0));
+        const endUtc = new Date(Date.UTC(ano, mes, 1, 3, 0, 0));
+        const prevStartUtc = new Date(Date.UTC(ano, mes - 2, 1, 3, 0, 0));
+
+        const inRange = (iso: any, start: Date, end: Date) => {
+          if (!iso) return false;
+          const d = new Date(iso);
+          return d >= start && d < end;
+        };
+
+        const TIPOS = ['reuniao', 'ligacao', 'email', 'whatsapp', 'visita', 'encontro', 'outro'];
+        const STATUS_ATEND = ['agendado', 'realizado', 'cancelado'];
+        const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+
+        const allAtend = await fetchAll(svc, 'Atendimento', '-data');
+        const allDeals = await fetchAll(svc, 'Deal', '-created_date');
+        const colaboradores = await fetchAll(svc, 'Colaborador', 'nome_completo');
+        const colabMap: any = {};
+        colaboradores.forEach((c: any) => { colabMap[c.id] = c; });
+
+        const approvedColabs = colaboradores.filter((c: any) => c.status === 'aprovado');
+        const colabIdsFinal = consolidado
+          ? approvedColabs.map((c: any) => c.id)
+          : [colabIdAlvo];
+
+        const buildStats = (cid: string) => {
+          const atend = allAtend.filter((a: any) => a.colaborador_id === cid);
+          const deals = allDeals.filter((d: any) => d.colaborador_id === cid);
+          const atendMes = atend.filter((a: any) => inRange(a.data, startUtc, endUtc));
+          const atendPrev = atend.filter((a: any) => inRange(a.data, prevStartUtc, startUtc));
+          const dealsMes = deals.filter((d: any) => inRange(d.created_date, startUtc, endUtc));
+          const dealsPrev = deals.filter((d: any) => inRange(d.created_date, prevStartUtc, startUtc));
+
+          const porTipo: any = {};
+          TIPOS.forEach((t) => { porTipo[t] = 0; });
+          atendMes.forEach((a: any) => { if (porTipo.hasOwnProperty(a.tipo)) porTipo[a.tipo]++; });
+
+          const porStatus: any = {};
+          STATUS_ATEND.forEach((s) => { porStatus[s] = 0; });
+          atendMes.forEach((a: any) => { if (porStatus.hasOwnProperty(a.status)) porStatus[a.status]++; });
+
+          const dealsGanhos = dealsMes.filter((d: any) => d.etapa_funil === 'cliente');
+          const valorFechado = dealsGanhos.reduce((s: number, d: any) => s + (d.deal_valor || 0), 0);
+          const valorPipeline = dealsMes
+            .filter((d: any) => d.deal_status !== 'perdida')
+            .reduce((s: number, d: any) => s + (d.deal_valor || 0), 0);
+          const taxaConversao = dealsMes.length > 0
+            ? Math.round((dealsGanhos.length / dealsMes.length) * 100)
+            : 0;
+          const valorFechadoPrev = dealsPrev
+            .filter((d: any) => d.etapa_funil === 'cliente')
+            .reduce((s: number, d: any) => s + (d.deal_valor || 0), 0);
+
+          const colab = colabMap[cid] || {};
+          return {
+            id: cid,
+            nome: colab.nome_completo || colab.nome_usuario || '—',
+            role: colab.role || null,
+            totalAtendimentos: atendMes.length,
+            totalAtendimentosPrev: atendPrev.length,
+            porTipo,
+            porStatus,
+            dealsCriados: dealsMes.length,
+            dealsGanhos: dealsGanhos.length,
+            valorPipeline,
+            valorFechado,
+            valorFechadoPrev,
+            taxaConversao,
+          };
+        };
+
+        const colaboradoresStats = colabIdsFinal.map(buildStats);
+
+        const sumKey = (arr: any[], key: string) => arr.reduce((s: number, x: any) => s + (x[key] || 0), 0);
+        const mergeMap = (arr: any[], key: string) => {
+          const m: any = {};
+          arr.forEach((x: any) => {
+            Object.keys(x[key] || {}).forEach((k) => { m[k] = (m[k] || 0) + x[key][k]; });
+          });
+          return m;
+        };
+
+        const totalAtendimentos = sumKey(colaboradoresStats, 'totalAtendimentos');
+        const totalAtendimentosPrev = sumKey(colaboradoresStats, 'totalAtendimentosPrev');
+        const totalDealsCriados = sumKey(colaboradoresStats, 'dealsCriados');
+        const totalDealsGanhos = sumKey(colaboradoresStats, 'dealsGanhos');
+        const totalValorPipeline = sumKey(colaboradoresStats, 'valorPipeline');
+        const totalValorFechado = sumKey(colaboradoresStats, 'valorFechado');
+        const totalValorFechadoPrev = sumKey(colaboradoresStats, 'valorFechadoPrev');
+
+        const crescimento = (atual: number, prev: number) => {
+          if (prev > 0) return Math.round(((atual - prev) / prev) * 100);
+          return atual > 0 ? 100 : 0;
+        };
+
+        const global = {
+          totalAtendimentos,
+          totalAtendimentosPrev,
+          porTipo: mergeMap(colaboradoresStats, 'porTipo'),
+          porStatus: mergeMap(colaboradoresStats, 'porStatus'),
+          dealsCriados: totalDealsCriados,
+          dealsGanhos: totalDealsGanhos,
+          valorPipeline: totalValorPipeline,
+          valorFechado: totalValorFechado,
+          valorFechadoPrev: totalValorFechadoPrev,
+          taxaConversao: totalDealsCriados > 0 ? Math.round((totalDealsGanhos / totalDealsCriados) * 100) : 0,
+          crescimentoAtendimentos: crescimento(totalAtendimentos, totalAtendimentosPrev),
+          crescimentoValor: crescimento(totalValorFechado, totalValorFechadoPrev),
+        };
+
+        const withActivity = colaboradoresStats.filter((s: any) => s.totalAtendimentos > 0 || s.dealsCriados > 0);
+        const topByAtend = [...withActivity].sort((a: any, b: any) => b.totalAtendimentos - a.totalAtendimentos).slice(0, 5);
+        const topByValor = [...withActivity].sort((a: any, b: any) => b.valorFechado - a.valorFechado).slice(0, 5);
+        const topByConv = [...withActivity].filter((s: any) => s.dealsCriados > 0).sort((a: any, b: any) => b.taxaConversao - a.taxaConversao).slice(0, 5);
+        const semAtividade = colaboradoresStats
+          .filter((s: any) => s.totalAtendimentos === 0 && s.dealsCriados === 0)
+          .map((s: any) => ({ id: s.id, nome: s.nome }));
+
+        return Response.json({
+          periodo: { mes, ano, label: `${MESES[mes - 1]} de ${ano}` },
+          escopo: consolidado ? 'consolidado' : 'individual',
+          colaborador: consolidado ? null : { id: colabIdAlvo, nome: colabMap[colabIdAlvo]?.nome_completo || colabMap[colabIdAlvo]?.nome_usuario || '—' },
+          colaboradores: colaboradoresStats,
+          global,
+          rankings: { topByAtend, topByValor, topByConv },
+          semAtividade,
+        });
       }
 
       default:

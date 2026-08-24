@@ -20,6 +20,7 @@ import CrmLogin from './pages/CrmLogin';
 import CrmRegistro from './pages/CrmRegistro';
 import Usuarios from './pages/Usuarios';
 import ImportacaoExportacao from './pages/ImportacaoExportacao';
+import RelatorioMensal from './pages/RelatorioMensal';
 import PopulateData from './pages/PopulateData';
 import Monitoramento from './pages/Monitoramento';
 import Auditoria from './pages/Auditoria';
@@ -82,6 +83,7 @@ const AuthenticatedApp = () => {
         <Route path="/politicos/:id/editar" element={<PoliticoEditar />} />
         <Route path="/kanban" element={<Kanban />} />
         <Route path="/atendimentos" element={<Atendimentos />} />
+        <Route path="/relatorio-mensal" element={<RelatorioMensal />} />
         <Route path="/camaras" element={<Camaras />} />
         <Route path="/camaras/novo" element={<CamaraEditar />} />
         <Route path="/camaras/:id" element={<CamaraDetalhe />} />
