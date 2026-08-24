@@ -29,6 +29,7 @@ export default function Kanban() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [colaboradorFilter, setColaboradorFilter] = useState("all");
+  const [dealTypeFilter, setDealTypeFilter] = useState("ambos");
   const [dealStatuses, setDealStatuses] = useState([]);
   const [statusManagerOpen, setStatusManagerOpen] = useState(false);
   const { toast } = useToast();
@@ -106,16 +107,21 @@ export default function Kanban() {
     return map;
   }, [atendimentos]);
 
+  const filteredDeals = useMemo(
+    () => dealTypeFilter === "ambos" ? deals : deals.filter((d) => d.deal_type === dealTypeFilter),
+    [deals, dealTypeFilter]
+  );
+
   const dealsByEtapa = useMemo(() => {
     const columns = {};
     ETAPAS_FUNIL.forEach((e) => { columns[e.value] = []; });
-    deals.forEach((d) => {
+    filteredDeals.forEach((d) => {
       const etapa = d.etapa_funil || "prospeccao";
       if (!columns[etapa]) columns[etapa] = [];
       columns[etapa].push(d);
     });
     return columns;
-  }, [deals]);
+  }, [filteredDeals]);
 
   const onDragEnd = (result) => {
     const { source, destination, draggableId } = result;
@@ -242,10 +248,28 @@ export default function Kanban() {
           <div>
             <h1 className="text-xl font-bold text-foreground">Kanban Comercial</h1>
             <p className="text-sm text-muted-foreground">
-              {isAdmin ? "Visão geral do funil" : "Seu funil de vendas privado"} — {deals.length} {deals.length === 1 ? "deal" : "deals"} no pipeline
+              {isAdmin ? "Visão geral do funil" : "Seu funil de vendas privado"} — {filteredDeals.length} {filteredDeals.length === 1 ? "deal" : "deals"} no pipeline
             </p>
           </div>
           <div className="flex items-center gap-2">
+            <div className="flex items-center rounded-lg border border-border bg-muted/30 p-0.5">
+              {[
+                { value: "ambos", label: "Ambos" },
+                { value: "politico", label: "Políticos" },
+                { value: "camara", label: "Câmaras" },
+              ].map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setDealTypeFilter(opt.value)}
+                  className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                    dealTypeFilter === opt.value ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
             {isAdmin && (
               <Select value={colaboradorFilter} onValueChange={setColaboradorFilter}>
                 <SelectTrigger className="w-52">

@@ -6,8 +6,9 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { ETAPAS_FUNIL } from "@/lib/constants";
+import { ETAPAS_FUNIL, CARGOS, getLabel } from "@/lib/constants";
 import { Calendar, CheckCheck, Filter, User, Building2 } from "lucide-react";
+import SearchableSelect from "@/components/ui/searchable-select";
 
 const isSameDay = (isoDate, dateStr) => {
   if (!isoDate || !dateStr) return false;
@@ -215,18 +216,19 @@ export default function AddDealDialog({ open, onOpenChange, politicos, camaras, 
           {!bulkMode ? (
             <div className="space-y-1.5">
               <Label>{dealType === "camara" ? "Câmara *" : "Político *"}</Label>
-              <Select value={entityId} onValueChange={setEntityId}>
-                <SelectTrigger><SelectValue placeholder={`Selecione uma ${dealType === "camara" ? "câmara" : "político"}`} /></SelectTrigger>
-                <SelectContent>
-                  {available.length === 0 ? (
-                    <SelectItem value="none" disabled>Todos já estão no funil</SelectItem>
-                  ) : (
-                    available.map((e) => (
-                      <SelectItem key={e.id} value={e.id}>{entityLabel(e)}</SelectItem>
-                    ))
-                  )}
-                </SelectContent>
-              </Select>
+              <SearchableSelect
+                value={entityId}
+                onValueChange={setEntityId}
+                placeholder={`Selecione uma ${dealType === "camara" ? "câmara" : "político"}`}
+                emptyText="Todos já estão no funil"
+                options={available.map((e) => ({
+                  value: e.id,
+                  label: e.nome,
+                  secondary: dealType === "camara"
+                    ? [e.cidade, e.estado].filter(Boolean).join(" • ")
+                    : [getLabel(CARGOS, e.cargo), e.partido, e.cidade].filter(Boolean).join(" • "),
+                }))}
+              />
             </div>
           ) : (
             <div className="space-y-2">

@@ -5,8 +5,9 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { base44 } from "@/api/base44Client";
-import { TIPOS_ATENDIMENTO, STATUS_ATENDIMENTO } from "@/lib/constants";
+import { TIPOS_ATENDIMENTO, STATUS_ATENDIMENTO, CARGOS, getLabel } from "@/lib/constants";
 import { useUserDataScope } from "@/lib/useUserDataScope";
+import SearchableSelect from "@/components/ui/searchable-select";
 
 const toDatetimeLocal = (iso) => {
   if (!iso) return new Date().toISOString().slice(0, 16);
@@ -68,14 +69,17 @@ export default function AtendimentoForm({ politicoId, initialData, onSubmit, isS
         {!politicoId && (
           <div className="space-y-1.5 sm:col-span-2">
             <Label>Político *</Label>
-            <Select value={form.politico_id} onValueChange={(v) => setField("politico_id", v)} disabled={loadingPoliticos}>
-              <SelectTrigger><SelectValue placeholder={loadingPoliticos ? "Carregando..." : "Selecione o político"} /></SelectTrigger>
-              <SelectContent>
-                {politicos.map((p) => (
-                  <SelectItem key={p.id} value={p.id}>{p.nome} — {p.partido || "Sem partido"}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <SearchableSelect
+              value={form.politico_id}
+              onValueChange={(v) => setField("politico_id", v)}
+              placeholder={loadingPoliticos ? "Carregando..." : "Selecione o político"}
+              disabled={loadingPoliticos}
+              options={politicos.map((p) => ({
+                value: p.id,
+                label: p.nome,
+                secondary: [getLabel(CARGOS, p.cargo), p.partido, p.cidade].filter(Boolean).join(" • "),
+              }))}
+            />
           </div>
         )}
 
