@@ -77,9 +77,13 @@ export default async function(req: Request): Promise<Response> {
         return Response.json(created);
       }
       case 'updateDeal': {
-        const existing = await svc.entities.Deal.get(data.id);
+        let existing: any = null;
+        try { existing = await svc.entities.Deal.get(data.id); } catch {}
+        if (!existing) {
+          return Response.json({ error: 'Deal não encontrado' }, { status: 404 });
+        }
         if (!manager) {
-          if (!existing || existing.colaborador_id !== colaborador_id) {
+          if (existing.colaborador_id !== colaborador_id) {
             return Response.json({ error: 'Sem permissão para editar este deal' }, { status: 403 });
           }
         }
@@ -98,9 +102,14 @@ export default async function(req: Request): Promise<Response> {
         return Response.json(updated);
       }
       case 'deleteDeal': {
-        const existing = await svc.entities.Deal.get(data.id);
+        let existing: any = null;
+        try { existing = await svc.entities.Deal.get(data.id); } catch {}
+        if (!existing) {
+          // Idempotent: deal already removed — treat as success
+          return Response.json({ success: true });
+        }
         if (!manager) {
-          if (!existing || existing.colaborador_id !== colaborador_id) {
+          if (existing.colaborador_id !== colaborador_id) {
             return Response.json({ error: 'Sem permissão para excluir este deal' }, { status: 403 });
           }
         }
