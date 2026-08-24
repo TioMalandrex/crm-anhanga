@@ -68,10 +68,7 @@ export default async function(req: Request): Promise<Response> {
 
       // ==================== DEAL ====================
       case 'createDeal': {
-        let dealData = { ...data.data };
-        if (!manager) {
-          dealData.colaborador_id = colaborador_id;
-        }
+        const dealData = { ...data.data, colaborador_id };
         const created = await svc.entities.Deal.create(dealData);
         await logAudit(svc, { colaborador_id, colaborador_nome: colabName, event_type: 'create', entity_type: 'Deal', entity_id: created.id, entity_name: dealData.deal_type || '', action: 'createDeal', changes: JSON.stringify(dealData) });
         return Response.json(created);
@@ -118,10 +115,7 @@ export default async function(req: Request): Promise<Response> {
         return Response.json({ success: true });
       }
       case 'bulkCreateDeals': {
-        let records = data.records;
-        if (!manager) {
-          records = records.map((r: any) => ({ ...r, colaborador_id }));
-        }
+        const records = data.records.map((r: any) => ({ ...r, colaborador_id }));
         const created = await svc.entities.Deal.bulkCreate(records);
         await logAudit(svc, { colaborador_id, colaborador_nome: colabName, event_type: 'create', entity_type: 'Deal', entity_id: '', entity_name: `Bulk: ${records.length} deals`, action: 'bulkCreateDeals', changes: JSON.stringify({ count: records.length }) });
         return Response.json(created);
