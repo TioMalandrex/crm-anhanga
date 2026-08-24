@@ -9,19 +9,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { ETAPAS_FUNIL, CARGOS, getLabel } from "@/lib/constants";
 import { Calendar, CheckCheck, Filter, User, Building2 } from "lucide-react";
 import SearchableSelect from "@/components/ui/searchable-select";
-
-const isSameDay = (isoDate, dateStr) => {
-  if (!isoDate || !dateStr) return false;
-  try {
-    const d = new Date(isoDate);
-    const sel = new Date(dateStr + "T00:00:00");
-    return d.getFullYear() === sel.getFullYear() &&
-      d.getMonth() === sel.getMonth() &&
-      d.getDate() === sel.getDate();
-  } catch {
-    return false;
-  }
-};
+import { isSameBRTDay as isSameDay } from "@/lib/brtDate";
 
 export default function AddDealDialog({ open, onOpenChange, politicos, camaras, existingDealIds, onAdd, dealStatuses }) {
   const [dealType, setDealType] = useState("politico");

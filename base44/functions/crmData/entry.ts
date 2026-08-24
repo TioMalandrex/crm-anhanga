@@ -171,6 +171,68 @@ export default async function(req: Request): Promise<Response> {
         return Response.json({ success: true });
       }
 
+      // ==================== MIGRAÇÃO DE FUSO HORÁRIO ====================
+      case 'migrateAtendimentoTimezone': {
+        if (role !== 'admin') {
+          return Response.json({ error: 'Ação restrita a administradores' }, { status: 403 });
+        }
+        const offsetHours = Number(data.offsetHours) || 0;
+        const dryRun = data.dryRun !== false;
+        const startDate = data.startDate || null;
+        const endDate = data.endDate || null;
+
+        let allAtend: any[] = [];
+        let skip = 0;
+        while (true) {
+          const batch = await svc.entities.Atendimento.list('-created_date', 500, skip);
+          allAtend = [...allAtend, ...(batch || [])];
+          if (!batch || batch.length < 500) break;
+          skip += 500;
+        }
+
+        let inRange = allAtend;
+        if (startDate) {
+          const s = new Date(startDate).getTime();
+          inRange = inRange.filter((a) => new Date(a.data).getTime() >= s);
+        }
+        if (endDate) {
+          const e = new Date(endDate).getTime();
+          inRange = inRange.filter((a) => new Date(a.data).getTime() <= e);
+        }
+
+        if (dryRun) {
+          const preview = inRange.slice(0, 10).map((a) => ({
+            id: a.id,
+            assunto: a.assunto,
+            data_atual: a.data,
+            data_corrigida: new Date(new Date(a.data).getTime() + offsetHours * 3600000).toISOString(),
+          }));
+          return Response.json({
+            dryRun: true,
+            totalRegistros: allAtend.length,
+            totalNoIntervalo: inRange.length,
+            offsetHours,
+            preview,
+          });
+        }
+
+        const updates = inRange.map((a) => ({
+          id: a.id,
+          data: new Date(new Date(a.data).getTime() + offsetHours * 3600000).toISOString(),
+        }));
+
+        let updated = 0;
+        const chunkSize = 100;
+        for (let i = 0; i < updates.length; i += chunkSize) {
+          const chunk = updates.slice(i, i + chunkSize);
+          await svc.entities.Atendimento.bulkUpdate(chunk);
+          updated += chunk.length;
+        }
+
+        await logAudit(svc, { colaborador_id, colaborador_nome: colabName, event_type: 'update', entity_type: 'Atendimento', entity_id: '', entity_name: `Migração de fuso: ${updated} registros (offset ${offsetHours >= 0 ? '+' : ''}${offsetHours}h)`, action: 'migrateAtendimentoTimezone', changes: JSON.stringify({ count: updated, offsetHours, startDate, endDate }) });
+        return Response.json({ success: true, updated, offsetHours });
+      }
+
       default:
         return Response.json({ error: `Ação desconhecida: ${action}` }, { status: 400 });
     }

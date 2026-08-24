@@ -9,6 +9,7 @@ import { REGIOES, NIVEIS_INTERESSE } from "@/lib/constants";
 import { calcularStatusPolitico } from "@/lib/politicoUtils";
 import { useUserDataScope } from "@/lib/useUserDataScope";
 import { useCachedAll, useCachedFiltered } from "@/lib/useCachedQuery";
+import { brtMonthKey } from "@/lib/brtDate";
 import AtendimentoList from "@/components/atendimentos/AtendimentoList";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import ComercialTab from "@/components/dashboard/ComercialTab";
@@ -52,11 +53,8 @@ export default function Dashboard() {
   const totalPoliticos = politicos.length;
   const ativos = politicos.filter((p) => calcularStatusPolitico(p) === "ativo").length;
   const altoInteresse = politicos.filter((p) => p.nivel_interesse === "alto").length;
-  const now = new Date();
-  const atendMes = atendimentos.filter((a) => {
-    const d = new Date(a.data);
-    return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
-  }).length;
+  const nowMonthKey = brtMonthKey(new Date());
+  const atendMes = atendimentos.filter((a) => brtMonthKey(a.data) === nowMonthKey).length;
 
   const regiaoData = REGIOES.map((r) => ({
     nome: r.replace("Centro-Oeste", "C. Oeste"),

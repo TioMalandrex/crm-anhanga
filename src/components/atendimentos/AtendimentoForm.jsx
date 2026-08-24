@@ -8,17 +8,10 @@ import { base44 } from "@/api/base44Client";
 import { TIPOS_ATENDIMENTO, STATUS_ATENDIMENTO, CARGOS, getLabel } from "@/lib/constants";
 import { useUserDataScope } from "@/lib/useUserDataScope";
 import SearchableSelect from "@/components/ui/searchable-select";
+import { isoToBRTLocal, brtLocalToISO } from "@/lib/brtDate";
 
-const toDatetimeLocal = (iso) => {
-  if (!iso) return new Date().toISOString().slice(0, 16);
-  const d = new Date(iso);
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-};
-
-const toISO = (localStr) => {
-  if (!localStr) return new Date().toISOString();
-  return new Date(localStr).toISOString();
-};
+const toDatetimeLocal = (iso) => isoToBRTLocal(iso);
+const toISO = (localStr) => brtLocalToISO(localStr);
 
 export default function AtendimentoForm({ politicoId, initialData, onSubmit, isSubmitting = false, onCancel }) {
   const { isAdmin, colaboradorId, crmUser } = useUserDataScope();

@@ -5,6 +5,38 @@ const JWT_SECRET = process.env.CRM_JWT_SECRET || 'dev-fallback-change-in-prod';
 
 const ETAPAS = ['pesquisa', 'prospeccao', 'contato_feito', 'demonstracao', 'proposta_enviada', 'cliente'];
 
+// --- BRT (America/Sao_Paulo, UTC-3 fixo) helpers ---
+const BRT_TZ = 'America/Sao_Paulo';
+
+function brtParts(input: Date | string): { year: number; month: number; day: number; hour: number; minute: number; second: number } | null {
+  const d = input instanceof Date ? input : new Date(input);
+  if (isNaN(d.getTime())) return null;
+  const fmt = new Intl.DateTimeFormat('en-US', {
+    timeZone: BRT_TZ, year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
+  });
+  const parts = fmt.formatToParts(d);
+  const get = (t: string) => parts.find((p: any) => p.type === t)?.value || '';
+  const hour = Number(get('hour'));
+  return {
+    year: Number(get('year')), month: Number(get('month')), day: Number(get('day')),
+    hour: hour === 24 ? 0 : hour, minute: Number(get('minute')), second: Number(get('second')),
+  };
+}
+
+function brtDayKey(input: Date | string): string {
+  const p = brtParts(input);
+  if (!p) return '';
+  return `${p.year}-${String(p.month).padStart(2, '0')}-${String(p.day).padStart(2, '0')}`;
+}
+
+// 00:00 BRT de uma data como ponto no tempo UTC (03:00 UTC).
+function brtStartOfDay(input: Date | string): Date {
+  const p = brtParts(input);
+  if (!p) return new Date(NaN);
+  return new Date(Date.UTC(p.year, p.month - 1, p.day, 3, 0, 0));
+}
+
 // --- Pagination helpers (SDK max 5000 per request) ---
 async function fetchAll(svc: any, entity: string, sort = '-created_date', pageSize = 5000): Promise<any[]> {
   let skip = 0;
@@ -32,11 +64,12 @@ async function fetchAllFiltered(svc: any, entity: string, query: any, sort = '-c
 
 function getPeriodCutoff(period: string): Date | null {
   if (period === 'all' || !period) return null;
-  const now = new Date();
-  if (period === 'today') return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  // Cortes em horário de Brasília: "Hoje" começa às 00:00 BRT (03:00 UTC).
+  const startOfTodayBRT = brtStartOfDay(new Date());
+  if (period === 'today') return startOfTodayBRT;
   const days = period === '7d' ? 7 : period === '30d' ? 30 : 0;
   if (days === 0) return null;
-  return new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
+  return new Date(startOfTodayBRT.getTime() - days * 24 * 60 * 60 * 1000);
 }
 
 export default async function(req: Request): Promise<Response> {
@@ -208,8 +241,8 @@ export default async function(req: Request): Promise<Response> {
 
         const atendByDay: any = {};
         atendInPeriod.forEach((a: any) => {
-          const day = new Date(a.created_date).toISOString().split('T')[0];
-          atendByDay[day] = (atendByDay[day] || 0) + 1;
+          const day = brtDayKey(a.created_date);
+          if (day) atendByDay[day] = (atendByDay[day] || 0) + 1;
         });
 
         const allAudit = await fetchAllFiltered(svc, 'AuditLog', { colaborador_id: colabId }, '-created_date');
