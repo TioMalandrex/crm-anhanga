@@ -46,11 +46,20 @@ const _clearFromRemoveQueue = (toastId) => {
 
 export const reducer = (state, action) => {
   switch (action.type) {
-    case actionTypes.ADD_TOAST:
+    case actionTypes.ADD_TOAST: {
+      const incoming = action.toast;
+      const exists = state.toasts.some(
+        (t) =>
+          t.title === incoming.title &&
+          t.variant === incoming.variant &&
+          t.description === incoming.description
+      );
+      if (exists) return state;
       return {
         ...state,
-        toasts: [action.toast, ...state.toasts].slice(0, TOAST_LIMIT),
+        toasts: [incoming, ...state.toasts].slice(0, TOAST_LIMIT),
       };
+    }
 
     case actionTypes.UPDATE_TOAST:
       return {
@@ -161,4 +170,4 @@ function useToast() {
   };
 }
 
-export { useToast, toast }; 
+export { useToast, toast };

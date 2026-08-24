@@ -10,6 +10,7 @@ import AddDealDialog from "@/components/kanban/AddDealDialog";
 import StatusManagerDialog from "@/components/kanban/StatusManagerDialog";
 import { useUserDataScope } from "@/lib/useUserDataScope";
 import { useCachedAll, useCachedFiltered } from "@/lib/useCachedQuery";
+import { useCrmData } from "@/lib/useCrmData";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Plus, Settings2 } from "lucide-react";
@@ -33,6 +34,7 @@ export default function Kanban() {
   const { toast } = useToast();
   const { isAdmin, colaboradorId } = useUserDataScope();
   const queryClient = useQueryClient();
+  const { updateDeal, deleteDeal } = useCrmData();
 
   const loadDealStatuses = useCallback(() => {
     base44.entities.DealStatus.list("ordem", 100)
@@ -129,7 +131,7 @@ export default function Kanban() {
       prev.map((d) => (d.id === draggableId ? { ...d, etapa_funil: newEtapa } : d))
     );
 
-    base44.entities.Deal.update(draggableId, { etapa_funil: newEtapa })
+    updateDeal(draggableId, { etapa_funil: newEtapa })
       .then(() => queryClient.invalidateQueries({ queryKey: ["deals"] }))
       .catch(() => {
         setDeals((prev) =>
@@ -162,7 +164,7 @@ export default function Kanban() {
     setDeals((prev) =>
       prev.map((d) => (d.id === dealId ? { ...d, ...data } : d))
     );
-    base44.entities.Deal.update(dealId, data)
+    updateDeal(dealId, data)
       .then(() => queryClient.invalidateQueries({ queryKey: ["deals"] }))
       .catch(() => {
         toast({ title: "Erro ao atualizar deal", variant: "destructive" });
@@ -171,7 +173,7 @@ export default function Kanban() {
   };
 
   const handleDealDelete = (dealId) => {
-    base44.entities.Deal.delete(dealId)
+    deleteDeal(dealId)
       .then(() => {
         setDeals((prev) => prev.filter((d) => d.id !== dealId));
         queryClient.invalidateQueries({ queryKey: ["deals"] });
