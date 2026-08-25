@@ -9,33 +9,63 @@ import { TIPOS_ATENDIMENTO, STATUS_ATENDIMENTO, CARGOS, getLabel } from "@/lib/c
 import { useUserDataScope } from "@/lib/useUserDataScope";
 import SearchableSelect from "@/components/ui/searchable-select";
 import { isoToBRTLocal, brtLocalToISO } from "@/lib/brtDate";
+import { User, Building2 } from "lucide-react";
 
 const toDatetimeLocal = (iso) => isoToBRTLocal(iso);
 const toISO = (localStr) => brtLocalToISO(localStr);
 
-export default function AtendimentoForm({ politicoId, initialData, onSubmit, isSubmitting = false, onCancel }) {
+export default function AtendimentoForm({
+  politicoId,
+  camaraId,
+  entidadeType: entidadeTypeProp,
+  initialData,
+  onSubmit,
+  isSubmitting = false,
+  onCancel,
+}) {
   const { isAdmin, colaboradorId, crmUser } = useUserDataScope();
+
+  // Determina o tipo de entidade inicial
+  const fixedEntidadeType = entidadeTypeProp || (camaraId ? "camara" : politicoId ? "politico" : null);
+  const fixedEntidadeId = camaraId || politicoId || initialData?.politico_id || initialData?.camara_id || null;
+
+  const [entidadeType, setEntidadeType] = useState(
+    initialData?.atendimento_type || fixedEntidadeType || "politico"
+  );
+
   const [form, setForm] = useState({
     tipo: "reuniao",
     status: "realizado",
     ...initialData,
     politico_id: initialData?.politico_id || politicoId || "",
+    camara_id: initialData?.camara_id || camaraId || "",
+    atendimento_type: initialData?.atendimento_type || entidadeType,
     data: toDatetimeLocal(initialData?.data),
     responsavel: initialData?.responsavel || crmUser?.nome_completo || "",
     colaborador_id: initialData?.colaborador_id || crmUser?.id || "",
   });
+
   const [politicos, setPoliticos] = useState([]);
-  const [loadingPoliticos, setLoadingPoliticos] = useState(!politicoId);
+  const [camaras, setCamaras] = useState([]);
+  const [loadingEntidades, setLoadingEntidades] = useState(!fixedEntidadeId);
   const [colaboradores, setColaboradores] = useState([]);
 
+  // Carrega a lista conforme o tipo (somente quando não há entidade fixa)
   useEffect(() => {
-    if (!politicoId) {
+    if (fixedEntidadeId) return;
+    setLoadingEntidades(true);
+    if (entidadeType === "politico") {
       base44.entities.Politico.list("nome", 500)
         .then(setPoliticos)
         .catch(() => {})
-        .finally(() => setLoadingPoliticos(false));
+        .finally(() => setLoadingEntidades(false));
+    } else {
+      base44.entities.Camara.list("nome", 500)
+        .then(setCamaras)
+        .catch(() => {})
+        .finally(() => setLoadingEntidades(false));
     }
-  }, [politicoId]);
+  }, [entidadeType, fixedEntidadeId]);
 
   useEffect(() => {
     if (isAdmin) {
@@ -50,29 +80,89 @@ export default function AtendimentoForm({ politicoId, initialData, onSubmit, isS
 
   const setField = (field, value) => setForm((prev) => ({ ...prev, [field]: value }));
 
+  const handleToggleType = (type) => {
+    setEntidadeType(type);
+    setForm((prev) => ({
+      ...prev,
+      atendimento_type: type,
+      politico_id: type === "politico" ? prev.politico_id : "",
+      camara_id: type === "camara" ? prev.camara_id : "",
+    }));
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!form.politico_id || !form.assunto.trim()) return;
-    onSubmit({ ...form, data: toISO(form.data), colaborador_id: form.colaborador_id || crmUser?.id });
+    const entidadeId = entidadeType === "politico" ? form.politico_id : form.camara_id;
+    if (!entidadeId || !form.assunto.trim()) return;
+    const payload = {
+      ...form,
+      atendimento_type: entidadeType,
+      politico_id: entidadeType === "politico" ? form.politico_id : "",
+      camara_id: entidadeType === "camara" ? form.camara_id : "",
+      data: toISO(form.data),
+      colaborador_id: form.colaborador_id || crmUser?.id,
+    };
+    onSubmit(payload);
   };
+
+  const showToggle = !fixedEntidadeType;
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
+      {showToggle && (
+        <div className="flex rounded-lg border border-border p-1 bg-muted/40">
+          <button
+            type="button"
+            onClick={() => handleToggleType("politico")}
+            className={`flex-1 flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+              entidadeType === "politico" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <User className="h-4 w-4" />
+            Político
+          </button>
+          <button
+            type="button"
+            onClick={() => handleToggleType("camara")}
+            className={`flex-1 flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+              entidadeType === "camara" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <Building2 className="h-4 w-4" />
+            Câmara
+          </button>
+        </div>
+      )}
+
       <div className="grid gap-4 sm:grid-cols-2">
-        {!politicoId && (
+        {!fixedEntidadeId && (
           <div className="space-y-1.5 sm:col-span-2">
-            <Label>Político *</Label>
-            <SearchableSelect
-              value={form.politico_id}
-              onValueChange={(v) => setField("politico_id", v)}
-              placeholder={loadingPoliticos ? "Carregando..." : "Selecione o político"}
-              disabled={loadingPoliticos}
-              options={politicos.map((p) => ({
-                value: p.id,
-                label: p.nome,
-                secondary: [getLabel(CARGOS, p.cargo), p.partido, p.cidade].filter(Boolean).join(" • "),
-              }))}
-            />
+            <Label>{entidadeType === "politico" ? "Político" : "Câmara"} *</Label>
+            {entidadeType === "politico" ? (
+              <SearchableSelect
+                value={form.politico_id}
+                onValueChange={(v) => setField("politico_id", v)}
+                placeholder={loadingEntidades ? "Carregando..." : "Selecione o político"}
+                disabled={loadingEntidades}
+                options={politicos.map((p) => ({
+                  value: p.id,
+                  label: p.nome,
+                  secondary: [getLabel(CARGOS, p.cargo), p.partido, p.cidade].filter(Boolean).join(" • "),
+                }))}
+              />
+            ) : (
+              <SearchableSelect
+                value={form.camara_id}
+                onValueChange={(v) => setField("camara_id", v)}
+                placeholder={loadingEntidades ? "Carregando..." : "Selecione a câmara"}
+                disabled={loadingEntidades}
+                options={camaras.map((c) => ({
+                  value: c.id,
+                  label: c.nome,
+                  secondary: [c.cidade, c.estado].filter(Boolean).join(" • "),
+                }))}
+              />
+            )}
           </div>
         )}
 

@@ -19,7 +19,7 @@ import { usePaginatedQuery } from "@/lib/usePaginatedQuery";
 import { useCachedAll } from "@/lib/useCachedQuery";
 import { fetchAllFiltered } from "@/lib/entityPagination";
 
-const emptyFilters = { busca: "", tipo: "", status: "" };
+const emptyFilters = { busca: "", tipo: "", status: "", entidade: "" };
 const PAGE_SIZE = 24;
 
 export default function Atendimentos() {
@@ -35,6 +35,7 @@ export default function Atendimentos() {
   const serverFilters = {};
   if (filters.tipo) serverFilters.tipo = filters.tipo;
   if (filters.status) serverFilters.status = filters.status;
+  if (filters.entidade) serverFilters.atendimento_type = filters.entidade;
   if (!isAdmin) serverFilters.colaborador_id = colaboradorId;
 
   const { data: politicos } = useCachedAll({
@@ -42,21 +43,31 @@ export default function Atendimentos() {
     queryKey: "politicos",
     sort: "nome",
   });
+  const { data: camaras } = useCachedAll({
+    entity: base44.entities.Camara,
+    queryKey: "camaras",
+    sort: "nome",
+  });
   const politicoMap = useMemo(
     () => Object.fromEntries((politicos || []).map((p) => [p.id, p.nome])),
     [politicos]
+  );
+  const camaraMap = useMemo(
+    () => Object.fromEntries((camaras || []).map((c) => [c.id, c.nome])),
+    [camaras]
   );
 
   const clientFilter = useCallback(
     (a) => {
       if (!filters.busca) return true;
       const q = filters.busca.toLowerCase();
-      const nome = politicoMap[a.politico_id] || "";
+      const type = a.atendimento_type || (a.politico_id ? "politico" : "camara");
+      const nome = type === "camara" ? (camaraMap[a.camara_id] || "") : (politicoMap[a.politico_id] || "");
       return [a.assunto, a.descricao, a.responsavel, nome].filter(Boolean).some((v) => v.toLowerCase().includes(q));
     },
-    [filters.busca, politicoMap]
+    [filters.busca, politicoMap, camaraMap]
   );
-  const clientFilterKey = filters.busca + "::" + Object.keys(politicoMap).length;
+  const clientFilterKey = filters.busca + "::" + Object.keys(politicoMap).length + "::" + Object.keys(camaraMap).length;
 
   const { data, total, currentPage, totalPages, setPage, isLoading, isFetching } = usePaginatedQuery({
     entity: base44.entities.Atendimento,
@@ -76,7 +87,8 @@ export default function Atendimentos() {
       const q = filters.busca?.toLowerCase();
       const finalList = q
         ? allFiltered.filter((a) => {
-            const nome = politicoMap[a.politico_id] || "";
+            const type = a.atendimento_type || (a.politico_id ? "politico" : "camara");
+            const nome = type === "camara" ? (camaraMap[a.camara_id] || "") : (politicoMap[a.politico_id] || "");
             return [a.assunto, a.descricao, a.responsavel, nome].filter(Boolean).some((v) => v.toLowerCase().includes(q));
           })
         : allFiltered;
@@ -84,7 +96,7 @@ export default function Atendimentos() {
         toast({ title: "Nenhum atendimento para gerar relatório.", variant: "destructive" });
         return;
       }
-      gerarRelatorioAtendimentosPDF(finalList, politicoMap, filters);
+      gerarRelatorioAtendimentosPDF(finalList, politicoMap, camaraMap, filters);
       logReport('Atendimento', 'Relatório de Atendimentos', filters);
       toast({ title: "Relatório PDF gerado com sucesso!" });
     } catch {
@@ -133,7 +145,7 @@ export default function Atendimentos() {
 
       {/* Filters */}
       <div className="mb-6 rounded-xl border border-border bg-card p-4">
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-1.5">
             <Label>Buscar</Label>
             <div className="relative">
@@ -161,6 +173,17 @@ export default function Atendimentos() {
               </SelectContent>
             </Select>
           </div>
+          <div className="space-y-1.5">
+            <Label>Entidade</Label>
+            <Select value={filters.entidade || "all"} onValueChange={(v) => setFilters({ ...filters, entidade: v === "all" ? "" : v })}>
+              <SelectTrigger><SelectValue placeholder="Todos" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todos</SelectItem>
+                <SelectItem value="politico">Político</SelectItem>
+                <SelectItem value="camara">Câmara</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         </div>
       </div>
 
@@ -180,7 +203,7 @@ export default function Atendimentos() {
               <span className="text-xs text-muted-foreground">Atualizando...</span>
             </div>
           )}
-          <AtendimentoList atendimentos={data} politicoMap={politicoMap} showPoliticoName onChanged={handleChanged} />
+          <AtendimentoList atendimentos={data} politicoMap={politicoMap} camaraMap={camaraMap} showEntidadeName onChanged={handleChanged} />
           <ListPagination
             currentPage={currentPage}
             totalPages={totalPages}

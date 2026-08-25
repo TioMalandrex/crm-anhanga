@@ -6,6 +6,19 @@
       "type": "string",
       "title": "Pol\u00edtico"
     },
+    "camara_id": {
+      "type": "string",
+      "title": "C\u00e2mara"
+    },
+    "atendimento_type": {
+      "type": "string",
+      "enum": [
+        "politico",
+        "camara"
+      ],
+      "title": "Tipo de Entidade",
+      "default": "politico"
+    },
     "tipo": {
       "type": "string",
       "enum": [
@@ -61,7 +74,6 @@
     }
   },
   "required": [
-    "politico_id",
     "tipo",
     "data",
     "assunto"

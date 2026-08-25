@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/components/ui/use-toast";
-import { Users, Phone, Mail, MessageCircle, MapPin, Handshake, MoreHorizontal, Calendar, MoreVertical, Pencil, Trash2 } from "lucide-react";
+import { Users, Phone, Mail, MessageCircle, MapPin, Handshake, MoreHorizontal, Calendar, MoreVertical, Pencil, Trash2, User, Building2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { TIPOS_ATENDIMENTO, STATUS_ATENDIMENTO } from "@/lib/constants";
 import AtendimentoForm from "./AtendimentoForm";
@@ -19,7 +19,7 @@ function formatDate(iso) {
   return d.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
-export default function AtendimentoList({ atendimentos, politicoMap = {}, showPoliticoName = false, onChanged }) {
+export default function AtendimentoList({ atendimentos, politicoMap = {}, camaraMap = {}, showEntidadeName = false, onChanged }) {
   const { toast } = useToast();
   const [editing, setEditing] = useState(null);
   const [deleting, setDeleting] = useState(null);
@@ -62,6 +62,22 @@ export default function AtendimentoList({ atendimentos, politicoMap = {}, showPo
     );
   }
 
+  const resolveEntidade = (atend) => {
+    const type = atend.atendimento_type || (atend.politico_id ? "politico" : "camara");
+    if (type === "camara") {
+      return {
+        type,
+        nome: camaraMap[atend.camara_id] || "Câmara não encontrada",
+        Icon: Building2,
+      };
+    }
+    return {
+      type,
+      nome: politicoMap[atend.politico_id] || "Político não encontrado",
+      Icon: User,
+    };
+  };
+
   return (
     <>
       <div className="space-y-3">
@@ -69,7 +85,8 @@ export default function AtendimentoList({ atendimentos, politicoMap = {}, showPo
           const tipo = TIPOS_ATENDIMENTO.find((t) => t.value === atend.tipo);
           const Icon = tipo ? iconMap[tipo.icon] : MoreHorizontal;
           const status = STATUS_ATENDIMENTO.find((s) => s.value === atend.status);
-          const politicoNome = politicoMap[atend.politico_id] || "Político não encontrado";
+          const entidade = resolveEntidade(atend);
+          const EntidadeIcon = entidade.Icon;
 
           return (
             <Card key={atend.id} className="transition-colors hover:border-primary/20">
@@ -82,8 +99,14 @@ export default function AtendimentoList({ atendimentos, politicoMap = {}, showPo
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <p className="font-medium text-foreground truncate">{atend.assunto}</p>
-                        {showPoliticoName && (
-                          <p className="text-sm text-muted-foreground truncate">{politicoNome}</p>
+                        {showEntidadeName && (
+                          <div className="flex items-center gap-1.5 mt-0.5">
+                            <EntidadeIcon className="h-3 w-3 text-muted-foreground shrink-0" />
+                            <p className="text-sm text-muted-foreground truncate">{entidade.nome}</p>
+                            <Badge variant="secondary" className="shrink-0 text-[10px] px-1.5 py-0 font-normal">
+                              {entidade.type === "camara" ? "Câmara" : "Político"}
+                            </Badge>
+                          </div>
                         )}
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
@@ -142,7 +165,9 @@ export default function AtendimentoList({ atendimentos, politicoMap = {}, showPo
           </DialogHeader>
           {editing && (
             <AtendimentoForm
-              politicoId={editing.politico_id}
+              politicoId={editing.atendimento_type === "camara" ? null : editing.politico_id}
+              camaraId={editing.atendimento_type === "camara" ? editing.camara_id : null}
+              entidadeType={editing.atendimento_type}
               initialData={editing}
               onSubmit={handleUpdate}
               isSubmitting={submitting}

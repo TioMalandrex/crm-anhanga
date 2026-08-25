@@ -29,9 +29,10 @@ const shorten = (str, max) => {
  * Gera um PDF com o relatório de atendimentos.
  * @param {Array} atendimentos - lista de atendimentos (já filtrada)
  * @param {Object} politicoMap - mapa de politico_id -> nome do político
- * @param {Object} filtros - filtros aplicados { busca, tipo, status }
+ * @param {Object} camaraMap - mapa de camara_id -> nome da câmara
+ * @param {Object} filtros - filtros aplicados { busca, tipo, status, entidade }
  */
-export function gerarRelatorioAtendimentosPDF(atendimentos, politicoMap, filtros = {}) {
+export function gerarRelatorioAtendimentosPDF(atendimentos, politicoMap, camaraMap = {}, filtros = {}) {
   const doc = new jsPDF({ unit: "pt", format: "a4" });
   const pageW = doc.internal.pageSize.getWidth();
   const pageH = doc.internal.pageSize.getHeight();
@@ -62,7 +63,7 @@ export function gerarRelatorioAtendimentosPDF(atendimentos, politicoMap, filtros
   let y = 90;
 
   // Resumo de filtros
-  const temFiltro = filtros.busca || filtros.tipo || filtros.status;
+  const temFiltro = filtros.busca || filtros.tipo || filtros.status || filtros.entidade;
   if (temFiltro) {
     doc.setTextColor(...MUTED);
     doc.setFontSize(9);
@@ -73,6 +74,7 @@ export function gerarRelatorioAtendimentosPDF(atendimentos, politicoMap, filtros
     if (filtros.busca) partes.push(`Busca: "${filtros.busca}"`);
     if (filtros.tipo) partes.push(`Tipo: ${tipoLabel(filtros.tipo)}`);
     if (filtros.status) partes.push(`Status: ${statusLabel(filtros.status)}`);
+    if (filtros.entidade) partes.push(`Entidade: ${filtros.entidade === "camara" ? "Câmara" : "Político"}`);
     doc.text(partes.join("  •  "), margin + 95, y);
     y += 18;
   }
@@ -132,7 +134,7 @@ export function gerarRelatorioAtendimentosPDF(atendimentos, politicoMap, filtros
   y += 20;
 
   // Tabela
-  const headers = ["Data", "Político", "Tipo", "Assunto", "Status", "Resp."];
+  const headers = ["Data", "Entidade", "Tipo", "Assunto", "Status", "Resp."];
   const colWidths = [80, 110, 65, 150, 65, 75];
   const rowH = 20;
 
@@ -167,7 +169,8 @@ export function gerarRelatorioAtendimentosPDF(atendimentos, politicoMap, filtros
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8);
 
-    const nome = politicoMap[a.politico_id] || "—";
+    const type = a.atendimento_type || (a.politico_id ? "politico" : "camara");
+    const nome = type === "camara" ? (camaraMap[a.camara_id] || "—") : (politicoMap[a.politico_id] || "—");
     const cells = [
       formatData(a.data),
       shorten(nome, 22),

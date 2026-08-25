@@ -3,9 +3,13 @@ import { useParams, useNavigate, Link } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Pencil, Building2, Phone, Mail, Globe, MapPin, Users, Mailbox } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useToast } from "@/components/ui/use-toast";
+import { ArrowLeft, Pencil, Building2, Phone, Mail, Globe, MapPin, Users, Mailbox, MessageSquare, Plus } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useUserDataScope } from "@/lib/useUserDataScope";
+import AtendimentoList from "@/components/atendimentos/AtendimentoList";
+import AtendimentoForm from "@/components/atendimentos/AtendimentoForm";
 
 function InfoRow({ icon: Icon, label, value }) {
   if (!value) return null;
@@ -25,15 +29,46 @@ function InfoRow({ icon: Icon, label, value }) {
 export default function CamaraDetalhe() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { toast } = useToast();
   const [camara, setCamara] = useState(null);
+  const [atendimentos, setAtendimentos] = useState([]);
   const [loading, setLoading] = useState(true);
-  const { isAdmin } = useUserDataScope();
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const { isAdmin, colaboradorId } = useUserDataScope();
+
+  const loadData = () => {
+    const atendimentosQuery = isAdmin
+      ? { camara_id: id }
+      : { camara_id: id, colaborador_id: colaboradorId };
+    Promise.all([
+      base44.entities.Camara.get(id),
+      base44.entities.Atendimento.filter(atendimentosQuery, "-data", 50),
+    ])
+      .then(([c, a]) => {
+        setCamara(c);
+        setAtendimentos(a);
+      })
+      .finally(() => setLoading(false));
+  };
 
   useEffect(() => {
-    base44.entities.Camara.get(id)
-      .then(setCamara)
-      .finally(() => setLoading(false));
+    loadData();
   }, [id]);
+
+  const handleCreateAtendimento = async (data) => {
+    setSubmitting(true);
+    try {
+      await base44.entities.Atendimento.create(data);
+      toast({ title: "Atendimento registrado com sucesso!" });
+      setDialogOpen(false);
+      loadData();
+    } catch (err) {
+      toast({ title: "Erro ao registrar atendimento", variant: "destructive" });
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -146,6 +181,41 @@ export default function CamaraDetalhe() {
           </CardContent>
         </Card>
       )}
+
+      {/* Atendimentos */}
+      <div className="mt-6">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between">
+            <CardTitle className="text-base flex items-center gap-2">
+              <MessageSquare className="h-4 w-4 text-muted-foreground" />
+              Atendimentos ({atendimentos.length})
+            </CardTitle>
+            <Button size="sm" onClick={() => setDialogOpen(true)}>
+              <Plus className="h-4 w-4 mr-1" />
+              Novo Atendimento
+            </Button>
+          </CardHeader>
+          <CardContent>
+            <AtendimentoList atendimentos={atendimentos} camaraMap={{ [camara.id]: camara.nome }} showEntidadeName onChanged={loadData} />
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Dialog */}
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto scrollbar-thin">
+          <DialogHeader>
+            <DialogTitle>Novo Atendimento — {camara.nome}</DialogTitle>
+          </DialogHeader>
+          <AtendimentoForm
+            camaraId={camara.id}
+            entidadeType="camara"
+            onSubmit={handleCreateAtendimento}
+            isSubmitting={submitting}
+            onCancel={() => setDialogOpen(false)}
+          />
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
