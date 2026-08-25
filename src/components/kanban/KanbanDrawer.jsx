@@ -136,31 +136,25 @@ export default function KanbanDrawer({ open, onOpenChange, politico, camara, ate
             <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               Histórico ({sortedAtendimentos.length})
             </h3>
-            {!isCamara && (
-              <Button size="sm" variant="outline" onClick={() => setShowForm(!showForm)}>
-                <Plus className="mr-1 h-3.5 w-3.5" />
-                Novo Atendimento
-              </Button>
-            )}
+            <Button size="sm" variant="outline" onClick={() => setShowForm(!showForm)}>
+              <Plus className="mr-1 h-3.5 w-3.5" />
+              Novo Atendimento
+            </Button>
           </div>
 
-          {isCamara ? (
-            <div className="rounded-lg bg-muted/50 p-4 text-sm text-muted-foreground">
-              <Building className="mr-1.5 inline h-4 w-4" />
-              Atendimentos são registrados por político. Para registrar um contato com esta câmara, adicione os vereadores ao funil.
-            </div>
-          ) : (
-            <>
-              {showForm && (
-                <div className="mb-4 rounded-lg border border-border bg-muted/30 p-4">
-                  <AtendimentoForm
-                    politicoId={politico.id}
-                    onSubmit={handleSubmit}
-                    onCancel={() => setShowForm(false)}
-                    isSubmitting={submitting}
-                  />
-                </div>
-              )}
+          <>
+            {showForm && (
+              <div className="mb-4 rounded-lg border border-border bg-muted/30 p-4">
+                <AtendimentoForm
+                  politicoId={!isCamara ? politico.id : null}
+                  camaraId={isCamara ? camara.id : null}
+                  entidadeType={isCamara ? "camara" : "politico"}
+                  onSubmit={handleSubmit}
+                  onCancel={() => setShowForm(false)}
+                  isSubmitting={submitting}
+                />
+              </div>
+            )}
 
               {sortedAtendimentos.length === 0 ? (
                 <p className="py-8 text-center text-sm text-muted-foreground">
@@ -212,8 +206,7 @@ export default function KanbanDrawer({ open, onOpenChange, politico, camara, ate
               })}
               </div>
             )}
-            </>
-          )}
+          </>
         </div>
       </SheetContent>
     </Sheet>

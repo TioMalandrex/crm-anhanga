@@ -107,6 +107,19 @@ export default function Kanban() {
     return map;
   }, [atendimentos]);
 
+  const atendimentosByCamara = useMemo(() => {
+    const map = {};
+    atendimentos.forEach((a) => {
+      if (!a.camara_id) return;
+      if (!map[a.camara_id]) map[a.camara_id] = [];
+      map[a.camara_id].push(a);
+    });
+    Object.keys(map).forEach((k) =>
+      map[k].sort((a, b) => new Date(b.data) - new Date(a.data))
+    );
+    return map;
+  }, [atendimentos]);
+
   const filteredDeals = useMemo(
     () => dealTypeFilter === "ambos" ? deals : deals.filter((d) => d.deal_type === dealTypeFilter),
     [deals, dealTypeFilter]
@@ -365,7 +378,13 @@ export default function Kanban() {
         onOpenChange={setDrawerOpen}
         politico={selectedPolitico}
         camara={selectedCamara}
-        atendimentos={selectedPolitico ? atendimentosByPolitico[selectedPolitico.id] || [] : []}
+        atendimentos={
+          selectedPolitico
+            ? atendimentosByPolitico[selectedPolitico.id] || []
+            : selectedCamara
+            ? atendimentosByCamara[selectedCamara.id] || []
+            : []
+        }
         onNewAtendimento={handleNewAtendimento}
       />
 
