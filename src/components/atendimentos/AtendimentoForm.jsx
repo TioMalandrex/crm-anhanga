@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { base44 } from "@/api/base44Client";
 import { TIPOS_ATENDIMENTO, STATUS_ATENDIMENTO, CARGOS, getLabel } from "@/lib/constants";
 import { useUserDataScope } from "@/lib/useUserDataScope";
+import { useCrmAuth } from "@/lib/CrmAuthContext";
 import SearchableSelect from "@/components/ui/searchable-select";
 import { isoToBRTLocal, brtLocalToISO } from "@/lib/brtDate";
 import { User, Building2 } from "lucide-react";
@@ -24,6 +25,7 @@ export default function AtendimentoForm({
   onCancel,
 }) {
   const { isAdmin, colaboradorId, crmUser } = useUserDataScope();
+  const { crmInvoke } = useCrmAuth();
 
   // Determina o tipo de entidade inicial
   const fixedEntidadeType = entidadeTypeProp || (camaraId ? "camara" : politicoId ? "politico" : null);
@@ -69,7 +71,7 @@ export default function AtendimentoForm({
 
   useEffect(() => {
     if (isAdmin) {
-      base44.functions.invoke("crmAuth", { action: "listUsers" })
+      crmInvoke("crmAuth", { action: "listUsers" })
         .then((res) => {
           const approved = (res?.data?.users || []).filter((u) => u.status === "aprovado");
           setColaboradores(approved);
