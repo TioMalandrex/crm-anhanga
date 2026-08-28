@@ -5,6 +5,10 @@ const JWT_SECRET = process.env.CRM_JWT_SECRET || 'dev-fallback-change-in-prod';
 
 const ETAPAS = ['pesquisa', 'prospeccao', 'contato_feito', 'demonstracao', 'proposta_enviada', 'cliente'];
 
+// Admin master (usuário "Admin") é o administrador do sistema e não realiza atendimentos:
+// excluí-lo de todas as listagens de performance.
+const isMaster = (c: any) => c?.nome_usuario === 'Admin';
+
 // --- BRT (America/Sao_Paulo, UTC-3 fixo) helpers ---
 const BRT_TZ = 'America/Sao_Paulo';
 
@@ -97,7 +101,7 @@ export default async function(req: Request): Promise<Response> {
         const cutoff = getPeriodCutoff(period);
 
         const colaboradores = await fetchAll(svc, 'Colaborador', 'nome_completo');
-        const activeColabs = colaboradores.filter((c: any) => c.status === 'aprovado');
+        const activeColabs = colaboradores.filter((c: any) => c.status === 'aprovado' && !isMaster(c));
 
         const allDeals = await fetchAll(svc, 'Deal');
         const allAtendimentos = await fetchAll(svc, 'Atendimento');
@@ -286,7 +290,7 @@ export default async function(req: Request): Promise<Response> {
       // ==================== COLABORADORES LIST ====================
       case 'getColaboradores': {
         const colaboradores = await fetchAll(svc, 'Colaborador', 'nome_completo');
-        return Response.json({ colaboradores: colaboradores.map((c: any) => ({ id: c.id, nome: c.nome_completo || c.nome_usuario, nome_usuario: c.nome_usuario, role: c.role, last_seen: c.last_seen || null })) });
+        return Response.json({ colaboradores: colaboradores.filter((c: any) => !isMaster(c)).map((c: any) => ({ id: c.id, nome: c.nome_completo || c.nome_usuario, nome_usuario: c.nome_usuario, role: c.role, last_seen: c.last_seen || null })) });
       }
 
       // ==================== AUDIT LOG ====================
@@ -351,7 +355,7 @@ export default async function(req: Request): Promise<Response> {
         const colabMap: any = {};
         colaboradores.forEach((c: any) => { colabMap[c.id] = c; });
 
-        const approvedColabs = colaboradores.filter((c: any) => c.status === 'aprovado');
+        const approvedColabs = colaboradores.filter((c: any) => c.status === 'aprovado' && !isMaster(c));
         const colabIdsFinal = consolidado
           ? approvedColabs.map((c: any) => c.id)
           : [colabIdAlvo];

@@ -75,7 +75,7 @@ export default function Kanban() {
     queryFn: async () => {
       const res = await crmInvoke("crmAuth", { action: "listUsers" });
       return (res?.data?.users || [])
-        .filter((u) => u.status === "aprovado")
+        .filter((u) => u.status === "aprovado" && u.nome_usuario !== "Admin")
         .map((u) => ({ id: u.id, nome_completo: u.nome_completo }));
     },
     enabled: isAdmin,

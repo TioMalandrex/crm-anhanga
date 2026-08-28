@@ -144,6 +144,10 @@ export default async function(req: Request): Promise<Response> {
         if (!VALID_ROLES.includes(data.role)) {
           return Response.json({ error: 'Papel inválido. Use: admin, gestor ou user' }, { status: 400 });
         }
+        const target = await svc.entities.Colaborador.get(data.id);
+        if ((target as any)?.nome_usuario === 'Admin') {
+          return Response.json({ error: 'O administrador master não pode ter o papel alterado' }, { status: 403 });
+        }
         await svc.entities.Colaborador.update(data.id, { role: data.role });
         return Response.json({ success: true });
       }

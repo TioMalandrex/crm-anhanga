@@ -73,7 +73,7 @@ export default function AtendimentoForm({
     if (isAdmin) {
       crmInvoke("crmAuth", { action: "listUsers" })
         .then((res) => {
-          const approved = (res?.data?.users || []).filter((u) => u.status === "aprovado");
+          const approved = (res?.data?.users || []).filter((u) => u.status === "aprovado" && u.nome_usuario !== "Admin");
           setColaboradores(approved);
         })
         .catch(() => {});

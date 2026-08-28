@@ -123,7 +123,7 @@ export default function Usuarios() {
                         <Check className="h-3.5 w-3.5 mr-1" />Aprovar
                       </Button>
                     )}
-                    {u.status === 'aprovado' && !isSelf && (
+                    {u.status === 'aprovado' && !isSelf && !isMaster && (
                       <Select value={u.role} onValueChange={(v) => handleRoleChange(u.id, v)}>
                         <SelectTrigger className="h-8 w-32"><SelectValue /></SelectTrigger>
                         <SelectContent>
