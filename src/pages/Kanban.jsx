@@ -11,6 +11,7 @@ import StatusManagerDialog from "@/components/kanban/StatusManagerDialog";
 import { useUserDataScope } from "@/lib/useUserDataScope";
 import { useCachedAll, useCachedFiltered } from "@/lib/useCachedQuery";
 import { useCrmData } from "@/lib/useCrmData";
+import { useCrmAuth } from "@/lib/CrmAuthContext";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Plus, Settings2 } from "lucide-react";
@@ -36,6 +37,7 @@ export default function Kanban() {
   const { isAdmin, colaboradorId } = useUserDataScope();
   const queryClient = useQueryClient();
   const { updateDeal, deleteDeal } = useCrmData();
+  const { crmInvoke } = useCrmAuth();
 
   const loadDealStatuses = useCallback(() => {
     base44.entities.DealStatus.list("ordem", 100)
@@ -70,7 +72,12 @@ export default function Kanban() {
   });
   const colaboradoresQuery = useQuery({
     queryKey: ["colaboradores"],
-    queryFn: () => base44.entities.Colaborador.list("nome_completo", 100),
+    queryFn: async () => {
+      const res = await crmInvoke("crmAuth", { action: "listUsers" });
+      return (res?.data?.users || [])
+        .filter((u) => u.status === "aprovado")
+        .map((u) => ({ id: u.id, nome_completo: u.nome_completo }));
+    },
     enabled: isAdmin,
     staleTime: 60000,
   });
