@@ -387,11 +387,12 @@ export function gerarRelatorioMensalPDF(report) {
     doc.setFontSize(18);
     doc.text(k.value, x + 14, cy + 38);
     if (k.delta !== undefined) {
+      const valueWidth = doc.getTextWidth(k.value); // medido com fonte 18
       const sign = k.delta > 0 ? "+" : "";
       const deltaColor = k.delta >= 0 ? GREEN_M : RED_M;
       doc.setFontSize(8);
       doc.setTextColor(...deltaColor);
-      doc.text(`${sign}${k.delta}%`, x + 14 + doc.getTextWidth(k.value) + 6, cy + 38);
+      doc.text(`${sign}${k.delta}%`, x + 14 + valueWidth + 6, cy + 38);
     }
   });
   y += 2 * (kpiH + 6) + 16;
